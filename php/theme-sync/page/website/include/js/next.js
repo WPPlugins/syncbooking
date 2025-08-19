@@ -5,7 +5,8 @@ function next(
   room_id,
   room_price,
   topay_percentuale,
-  checkout
+  checkout,
+  split_date // <- opzionale
 ) {
   console.log("===== START NEXT() =====");
   console.log("Actual Tab ID:", actualtab);
@@ -14,6 +15,7 @@ function next(
   console.log("Room Price:", room_price);
   console.log("Topay Percentuale:", topay_percentuale);
   console.log("Checkout:", checkout);
+  console.log("split_date (raw):", split_date);
 
   const index = parseInt(actualtab);
 
@@ -124,7 +126,15 @@ function next(
         console.warn("⚠️ Range date non valido:", dateRange);
       }
 
-      const url = `https://booking.syncbooking.com/cart/?add-to-cart=25&arrive=${arriveTimestamp}&departure=${departureTimestamp}&room_id=${room_id_param}&totalreal=${totalprice}&totaltopay=${topay}`;
+      let url = `https://booking.syncbooking.com/cart/?add-to-cart=25&arrive=${arriveTimestamp}&departure=${departureTimestamp}&room_id=${room_id_param}&totalreal=${totalprice}&totaltopay=${topay}`;
+
+      if (typeof split_date !== "undefined" && split_date !== null && String(split_date).trim() !== "") {
+        url += `&split_date=${encodeURIComponent(split_date)}`;
+        console.log("🧩 Parametro split_date aggiunto all'URL.");
+      } else {
+        console.log("🧩 Nessun split_date aggiunto all'URL.");
+      }
+
       if (
         arriveTimestamp &&
         departureTimestamp &&
