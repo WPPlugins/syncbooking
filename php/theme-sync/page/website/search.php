@@ -140,5 +140,5 @@
       <?php include syncbooking_PLUGIN_DIR . "php/theme-sync/page/website/include/parts/fixed-wrapper.php"; ?>
     </div>
   </div>
-  <?php wp_footer(); ?>
+  <?php if (function_exists('syncbooking_print_footer_assets')) syncbooking_print_footer_assets(); ?>
 </body>

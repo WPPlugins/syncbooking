@@ -19,5 +19,5 @@
   <!-- WebFONT VIENE INCLUSO E ANCHE IL CODICE SUBITO DOPO -->
   <link href="<?php echo esc_html($website_plugin_dir);?>/images/favicon.png" rel="shortcut icon" type="image/x-icon">
   <link href="<?php echo esc_html($website_plugin_dir);?>/images/webclip.png" rel="apple-touch-icon">
-  <?php wp_head(); ?>
+  <?php if (function_exists('syncbooking_print_head_assets')) syncbooking_print_head_assets(); ?>
 </head>
