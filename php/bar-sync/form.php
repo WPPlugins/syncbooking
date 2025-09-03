@@ -69,7 +69,7 @@ $total_rooms = $structure_data['total_rooms'] ?? "";
             <option value="+10">+10</option>
           </select>
         </div>
-        <div class="syncbooking_fields_standard_1" <?php if (int($total_rooms) == 1) echo 'style="display:none"'; ?>>
+        <div class="syncbooking_fields_standard_1" <?php if (intval($total_rooms) == 1) echo 'style="display:none"'; ?>>
           <div class="syncbooking_fieldtitle">Rooms</div><select id="syncbooking_houses" name="syncbooking_houses" data-name="syncbooking_houses" required="" class="syncbooking_select w-node-fb710099-db7c-2639-34c4-66414496ad51-32c5e373 w-select">
             <option value="1">1</option>
             <option value="2">2</option>

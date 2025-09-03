@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 6.8  
-Stable tag: 1.25.0  
+Stable tag: 1.26.0  
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  

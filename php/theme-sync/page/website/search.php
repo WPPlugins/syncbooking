@@ -34,7 +34,7 @@
                                   </svg></div>
                               </div>
                             </div>
-                            <div class="structure_selectdate" <?php if (int($total_rooms) == 1) echo 'style="display:none"'; ?>>
+                            <div class="structure_selectdate" <?php if (intval($total_rooms) == 1) echo 'style="display:none"'; ?>>
                               <div id="house_data" class="structure_date"><label class="search_field">Number of rooms</label>
                                 <div><select id="house_number" name="house_number" data-name="house_number" required="" class="text_field_1 w-select">
                                     <option value="1">1</option>
