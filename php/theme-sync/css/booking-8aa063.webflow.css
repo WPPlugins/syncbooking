@@ -2968,6 +2968,14 @@ blockquote {
   display: none;
 }
 
+.title_amenities_main {
+  color: #252525;
+  letter-spacing: -.5px;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 @media screen and (min-width: 1440px) {
   .container.pop-up-container {
     flex-flow: wrap;
@@ -3001,6 +3009,7 @@ blockquote {
   .syncbooking_pop_up {
     margin-left: auto;
     margin-right: auto;
+    display: none;
     position: fixed;
     inset: 0%;
   }
@@ -3062,6 +3071,14 @@ blockquote {
 
   .share-button-mobile {
     font-weight: 600;
+  }
+
+  .title_amenities, .title_amenities_main {
+    font-size: 1.5rem;
+  }
+
+  .title_amenities_main.align-center {
+    font-size: 1.6rem;
   }
 }
 
@@ -3900,7 +3917,9 @@ blockquote {
   }
 
   .syncbooking_pop_up {
-    padding: 2rem;
+    margin-top: auto;
+    margin-bottom: auto;
+    padding: 4.5rem 2rem;
     display: none;
   }
 
@@ -3932,9 +3951,8 @@ blockquote {
   }
 
   .syncbooking_pop_up_2 {
-    margin-left: auto;
-    margin-right: auto;
-    padding: 2rem;
+    margin: auto;
+    padding: 4.5rem 2rem;
     display: none;
   }
 
@@ -3953,9 +3971,8 @@ blockquote {
   }
 
   .syncbooking_pop_up_services {
-    margin-left: auto;
-    margin-right: auto;
-    padding: 2rem;
+    margin: auto;
+    padding: 4.5rem 2rem;
     display: none;
   }
 
@@ -3972,9 +3989,8 @@ blockquote {
   }
 
   .syncbooking_pop_up_share {
-    margin-left: auto;
-    margin-right: auto;
-    padding: 2rem;
+    margin: auto;
+    padding: 4.5rem 2rem;
     display: none;
   }
 
@@ -4044,6 +4060,10 @@ blockquote {
     margin: 0 0 5px;
   }
 
+  .title_amenities {
+    font-size: 1.4rem;
+  }
+
   .tab-image-services {
     border-radius: 0;
   }
@@ -4054,6 +4074,10 @@ blockquote {
     grid-auto-columns: 1fr;
     align-items: center;
     display: flex;
+  }
+
+  .title_amenities_main.align-center {
+    font-size: 1.5rem;
   }
 }
 
@@ -4312,6 +4336,10 @@ blockquote {
     border-width: 2px 2px 0;
   }
 
+  .syncbooking_pop_up {
+    display: none;
+  }
+
   .pop-up-inner {
     height: 100%;
   }
@@ -4442,11 +4470,7 @@ blockquote {
     display: block;
   }
 
-  .title_amenities {
-    text-align: center;
-  }
-
-  .title_amenities.left-mobile {
+  .title_amenities, .title_amenities.left-mobile {
     text-align: left;
   }
 
@@ -4468,6 +4492,14 @@ blockquote {
     grid-auto-columns: 1fr;
     place-items: start stretch;
     display: grid;
+  }
+
+  .title_amenities_main, .title_amenities_main.align-center {
+    text-align: center;
+  }
+
+  .title_amenities_main.left-mobile {
+    text-align: left;
   }
 }
 

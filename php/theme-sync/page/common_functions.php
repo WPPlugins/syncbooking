@@ -28,6 +28,9 @@ $image_3 = $decoded_gallery['3'] ?? '';
 $image_4 = $decoded_gallery['4'] ?? '';
 $image_5 = $decoded_gallery['5'] ?? '';
 
+// Rooms Numner
+$total_rooms = $decoded_gallery['total_rooms'] ?? '';
+
 
 // Footer Link
 $instagram_link = $structure_data['instagram_link'] ?? "";
