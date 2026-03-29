@@ -41,6 +41,30 @@ if ($contact_page_url) {
 
 $structure_data = get_option('syncbooking_website_data');
 $total_rooms = $structure_data['total_rooms'] ?? "";
+$accommodation_type = $structure_data['accommodation_type'] ?? "";
+
+// Mappa singolare/plurale
+$map = [
+    'houses'   => ['sing' => 'house',   'plur' => 'houses'],
+    'rooms'    => ['sing' => 'room',    'plur' => 'rooms'],
+    'masserie' => ['sing' => 'masseria','plur' => 'masserie'],
+    'suites'   => ['sing' => 'suite',   'plur' => 'suites'],
+];
+
+// Default di fallback
+$need_str = $accommodation_type;
+
+// Applica logica solo se l'accommodation_type è noto
+if (isset($map[$accommodation_type])) {
+    if ((int)$total_rooms > 1) {
+        $need_str = $map[$accommodation_type]['plur'];
+    } else {
+        $need_str = $map[$accommodation_type]['sing'];
+    }
+}
+
+// Prima lettera maiuscola
+$need_str = ucfirst($need_str);
 
 ?>
    <div class="synkbooking_general">
@@ -69,8 +93,8 @@ $total_rooms = $structure_data['total_rooms'] ?? "";
             <option value="+10">+10</option>
           </select>
         </div>
-        <div class="syncbooking_fields_standard_1" <?php if (intval($total_rooms) == 1) echo 'style="display:none"'; ?>>
-          <div class="syncbooking_fieldtitle">Rooms</div><select id="syncbooking_houses" name="syncbooking_houses" data-name="syncbooking_houses" required="" class="syncbooking_select w-node-fb710099-db7c-2639-34c4-66414496ad51-32c5e373 w-select">
+        <div class="syncbooking_fields_standard_1" <?php //if (intval($total_rooms) == 1) echo 'style="display:none"'; ?>>
+          <div class="syncbooking_fieldtitle"><?php echo esc_html("$need_str"); ?></div><select id="syncbooking_houses" name="syncbooking_houses" data-name="syncbooking_houses" required="" class="syncbooking_select w-node-fb710099-db7c-2639-34c4-66414496ad51-32c5e373 w-select">
             <option value="1">1</option>
             <option value="2">2</option>
             <option value="3">3</option>

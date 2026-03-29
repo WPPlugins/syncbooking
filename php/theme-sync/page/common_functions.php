@@ -20,6 +20,33 @@ $menu_button_link_color = $structure_data['menu_button_link_color'] ?? "";
 $gmap_link = $structure_data['gmap_link'] ?? "";
 $general_gallery = $structure_data['general_gallery'] ?? "";
 
+// Rooms Numner
+$total_rooms = $structure_data['total_rooms'] ?? '';
+$accommodation_type = $structure_data['accommodation_type'] ?? "";
+
+// Mappa singolare/plurale
+$map = [
+    'houses'   => ['sing' => 'house',   'plur' => 'houses'],
+    'rooms'    => ['sing' => 'room',    'plur' => 'rooms'],
+    'masserie' => ['sing' => 'masseria','plur' => 'masserie'],
+    'suites'   => ['sing' => 'suite',   'plur' => 'suites'],
+];
+
+// Default di fallback
+$need_str = $accommodation_type;
+
+// Applica logica solo se l'accommodation_type è noto
+if (isset($map[$accommodation_type])) {
+    if ((int)$total_rooms > 1) {
+        $need_str = $map[$accommodation_type]['plur'];
+    } else {
+        $need_str = $map[$accommodation_type]['sing'];
+    }
+}
+
+// Prima lettera maiuscola
+$need_str = ucfirst($need_str);
+
 //Gallery
 $decoded_gallery = json_decode($general_gallery, true);
 $image_1 = $decoded_gallery['1'] ?? '';
@@ -27,9 +54,6 @@ $image_2 = $decoded_gallery['2'] ?? '';
 $image_3 = $decoded_gallery['3'] ?? '';
 $image_4 = $decoded_gallery['4'] ?? '';
 $image_5 = $decoded_gallery['5'] ?? '';
-
-// Rooms Numner
-$total_rooms = $decoded_gallery['total_rooms'] ?? '';
 
 
 // Footer Link

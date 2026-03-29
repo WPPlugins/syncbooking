@@ -1,21 +1,21 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <?php
-// Recupera la lingua corrente (es. "en_US", "it_IT", ecc.)
+// Get current locale (e.g., "en_US", "it_IT", etc.)
 $locale = get_locale();
 
-// Array di traduzioni per 15 lingue comuni (qui ne vengono usate solo 2 come esempio)
+// Translation array
 $translations = array(
     'en' => array(
         'connect_your_website'       => 'Connect Your Website',
         'website_address'            => 'Website Address',
         'your_website_is'            => 'Your website is',
         'api_key'                    => 'API KEY',
-        'insert_api_key'             => 'Enter your API Key.',
-        'activate_instructions'      => 'To activate this plugin, simply retrieve your API Key by visiting <a href="%s" target="_blank">https://admin.syncbooking.com/general</a>.',
+        'insert_api_key'             => 'Enter your API Key or use the Connect button.',
+        'activate_instructions'      => 'To activate this plugin, simply click on "Connect". You need to add and complete your Account on https://admin.syncbooking.com',
         'connection_steps_title'     => '1. How to Connect Your Site',
-        'connection_steps_step1'     => 'Step 1: Retrieve your API Key from your SyncBooking profile.',
-        'connection_steps_step2'     => 'Step 2: Enter the API Key in the field provided.',
-        'connection_steps_step3'     => 'Step 3: Click the Save button to connect your website.',
+        'connection_steps_step1'     => 'Step 1: Click on the "Connect" button below while logged into SyncBooking in this browser.',
+        'connection_steps_step2'     => 'Step 2: SyncBooking will detect your structure and send the API code back to this page.',
+        'connection_steps_step3'     => 'Step 3: The plugin will auto-save the settings when the connection is successful.',
         'support_message'            => 'If you have any issues, contact support via WhatsApp.',
         'whatsapp_button'            => 'Contact Support',
         'booking_page_info'          => 'The plugin generates a "Standard Booking Page" (where users are redirected when they start a reservation) and a standard "Manage Booking Page" (where users can manage bookings). You can change the Slug of the Page and the URL of the page as you want.',
@@ -41,12 +41,12 @@ $translations = array(
         'website_address'            => 'Indirizzo Sito Web',
         'your_website_is'            => 'Il tuo sito Web è',
         'api_key'                    => 'API KEY',
-        'insert_api_key'             => 'Inserisci la tua API Key.',
-        'activate_instructions'      => 'Per attivare questo plugin, basta recuperare la tua API Key visitando <a href="%s" target="_blank">https://admin.syncbooking.com/general</a>.',
+        'insert_api_key'             => 'Inserisci la tua API Key oppure usa il pulsante Connect.',
+        'activate_instructions'      => 'Per attivare questo plugin, clicca su "Connect". È necessario un account su https://admin.syncbooking.com.',
         'connection_steps_title'     => 'Come Collegare il Tuo Sito',
-        'connection_steps_step1'     => 'Passo 1: Recupera la tua API Key dal profilo SyncBooking.',
-        'connection_steps_step2'     => 'Passo 2: Inserisci la API Key nel campo apposito.',
-        'connection_steps_step3'     => 'Passo 3: Clicca su Salva per collegare il tuo sito.',
+        'connection_steps_step1'     => 'Passo 1: Clicca sul pulsante "Connect" qui sotto mentre sei loggato su SyncBooking in questo browser.',
+        'connection_steps_step2'     => 'Passo 2: SyncBooking rileverà la tua struttura e invierà il codice API a questa pagina.',
+        'connection_steps_step3'     => 'Passo 3: Il plugin salverà automaticamente le impostazioni quando la connessione sarà completata.',
         'support_message'            => 'In caso di problemi scrivi all’assistenza WhatsApp.',
         'whatsapp_button'            => 'Contatta Supporto',
         'booking_page_info'          => "Il plugin genera una pagina di prenotazione standard dove gli utenti vengono reindirizzati all'inizio della prenotazione. Puoi personalizzare lo Slug della pagina e l'URL finale della pagina come preferisci",
@@ -69,21 +69,18 @@ $translations = array(
     )
 );
 
-// Determina la lingua corretta
+// Determine current language
 $short_lang = substr($locale, 0, 2);
 $lang = isset($translations[$short_lang]) ? $short_lang : 'en';
 $t = $translations[$lang];
 
-// Recupera la API Key salvata
+// Get saved API key
 $apiKey = get_option('syncbooking_api_key');
 
-// Recupera la API Key salvata
-$apiKey = get_option('syncbooking_api_key');
-
-// Nome dell’opzione di stato (0 = non valida, 1 = valida)
+// Status option (0 = invalid, 1 = valid)
 $status_option = 'syncbooking_api_key_valid';
 
-// Legge lo stato già salvato
+// Read saved status
 $old_status = (int) get_option( $status_option, 0 );
 
 $validationMessage = '';
@@ -118,10 +115,10 @@ if ( ! empty( $apiKey ) ) {
     $validationMessage = 'Nessuna API Key impostata.';
 }
 
-// Converte in intero 0/1
+// Convert to 0/1
 $new_status = $is_valid ? 1 : 0;
 
-// Aggiorna nel DB solo se cambia
+// Update in DB only if changed
 if ( $new_status !== $old_status ) {
     update_option( $status_option, $new_status );
 }
@@ -133,7 +130,7 @@ if ( $new_status !== $old_status ) {
     <?php do_settings_sections('syncbooking-connect-group'); ?>
 
     <div class="syncbooking-connect">
-        <!-- Header con supporto WhatsApp -->
+        <!-- Header with WhatsApp support -->
         <div class="syncbooking-header">
             <h1>Assistenza Clienti</h1>
             <p><?php echo esc_html($t['support_message']); ?></p>
@@ -144,11 +141,11 @@ if ( $new_status !== $old_status ) {
         
         <h2><?php echo esc_html($t['connect_your_website']); ?></h2>
         
-        <!-- Campo nascosto per l'indirizzo del sito -->
+        <!-- Hidden field with site URL -->
         <input type="hidden" id="syncbooking_website" name="syncbooking_website" value="<?php echo esc_url(get_site_url()); ?>" />
 
         <div class="syncbooking-cards">
-            <!-- 🟢 Card 1: Spiegazione -->
+            <!-- 🟢 Card 1: Explanation -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($t['connection_steps_title']); ?></h3>
                 <ul class="syncbooking-steps">
@@ -158,20 +155,34 @@ if ( $new_status !== $old_status ) {
                 </ul>
             </div>
             
-            <!-- 🟢 Card API Key -->
+            <!-- 🟢 Card API Key (with "Connect" button) -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($validationMessage); ?></h3>
-                <p><?php echo esc_html(esc_html($t['insert_api_key'])); ?></p>
-                <input type="text" name="syncbooking_api_key" value="<?php echo esc_attr($apiKey); ?>" class="regular-text" />
+                <p><?php echo esc_html($t['insert_api_key']); ?></p>
+
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input type="text"
+                           id="syncbooking_api_key"
+                           name="syncbooking_api_key"
+                           value="<?php echo esc_attr($apiKey); ?>"
+                           class="regular-text" />
+
+                    <button type="button"
+                            class="button"
+                            id="syncbooking-connect-button"
+                            style="background:#ffffff;color:#2271b1;border:1px solid #2271b1;">
+                        Connect to SyncBooking
+                    </button>
+                </div>
+
                 <p class="description">
-                    <?php printf(wp_kses_post($t['activate_instructions']), esc_url('https://admin.syncbooking.com/general')); ?>
+                    <?php echo wp_kses_post( $t['activate_instructions'] ); ?>
                 </p>
-                <!-- Pulsante "Check API Key" (rimane nel markup per eventuali necessità) -->
-                <!-- Mostra qui il risultato della validazione effettuata in PHP -->
-                
+
+                <div id="syncbooking-connect-result" style="margin-top:8px;"></div>
             </div>
 
-            <!-- 🟢 Card 2: Istruzioni per la creazione della pagina di Booking -->
+            <!-- 🟢 Card 2: How to create the Booking page -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($t['connection_steps_title_2']); ?></h3>
                 <ul class="syncbooking-steps">
@@ -181,15 +192,16 @@ if ( $new_status !== $old_status ) {
                 </ul>
             </div>
 
-            <!-- 🟢 Card 3: Impostazioni Pagina Booking -->
+            <!-- 🟢 Card 3: Booking Page Settings -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($t['booking_page_title']); ?></h3>
                 <p><?php echo esc_html($t['booking_page_info']); ?></p>
 
                 <?php
-                // Recupera tutte le pagine e filtra quelle con il template 'syncbooking-template.php'
+                // Get all pages and filter those with template 'syncbooking-template.php'
                 $all_pages = get_pages();
                 $syncbooking_pages = array();
+                $manage_booking_pages = array();
 
                 foreach ($all_pages as $page) {
                     $template = get_post_meta($page->ID, '_wp_page_template', true);
@@ -202,7 +214,7 @@ if ( $new_status !== $old_status ) {
                 }
                 ?>
 
-                    <?php if ( ! empty( $syncbooking_pages ) ) : ?>
+                <?php if ( ! empty( $syncbooking_pages ) ) : ?>
                     <label><?php echo esc_html($t['select_booking_page']); ?></label>
                     <div class="syncbooking-select-edit-container" style="display: flex; align-items: center;">
                         <select name="syncbooking_booking_page" id="syncbooking_booking_page">
@@ -255,7 +267,7 @@ if ( $new_status !== $old_status ) {
 
 
                 <?php
-                // 🟢 Select Contact Page (pagina o articolo)
+                // 🟢 Select Contact Page (page or post)
                 $contact_pages = array_merge(
                     get_pages(), 
                     get_posts(array('post_type' => 'post', 'numberposts' => -1))
@@ -269,7 +281,7 @@ if ( $new_status !== $old_status ) {
                     <select name="syncbooking_contact_page_url" id="syncbooking_contact_page_url" style="max-width: 300px;">
                         <?php
                         foreach ($contact_pages as $page_or_post) {
-                            $url = get_permalink($page_or_post->ID);
+                            $url   = get_permalink($page_or_post->ID);
                             $title = $page_or_post->post_title;
                             echo '<option value="' . esc_url($url) . '" ' . selected($selected_contact_url, $url, false) . '>' . esc_html($title) . '</option>';
                         }
@@ -280,12 +292,12 @@ if ( $new_status !== $old_status ) {
                             View
                         </a>
                     <?php endif; ?>
-                    </div>
+                </div>
 
             </div> 
 
 
-            <!-- 🟢 Card 2: Istruzioni per la creazione della pagina di Booking -->
+            <!-- 🟢 Card 2: Booking Page instructions -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($t['connection_steps_title_3']); ?></h3>
                 <ul class="syncbooking-steps">
@@ -295,7 +307,7 @@ if ( $new_status !== $old_status ) {
                 </ul>
             </div>
 
-            <!-- 🟢 Card API Key con Bottone per la Pagina di Booking -->
+            <!-- 🟢 Card: Booking Page link + credits -->
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo esc_html($validationMessage); ?></h3>
 
@@ -303,19 +315,18 @@ if ( $new_status !== $old_status ) {
                     <?php echo sprintf( esc_html($t['booking_page_link']), esc_url('https://admin.syncbooking.com/general') ); ?>
                 </p>
                 <?php
-                // Recupera l'ID della pagina di Booking salvata
-
-                if (isset ($selected_page) ) {
-                    // Ottiene il link pubblico della pagina di Booking
+                // Get saved Booking Page ID
+                if ( isset( $selected_page ) ) {
+                    // Public URL of the Booking Page
                     $booking_page_url = get_permalink( $selected_page );
-                    // Testo del bottone in base alla lingua
+                    // Button text by language
                     $booking_page_button_text = ($lang === 'it') ? 'Vai alla pagina di Booking' : 'Go to Booking Page';
                     ?>
                     <a href="<?php echo esc_url($booking_page_url); ?>" target="_blank" class="button button-primary" style="margin-top: 10px;">
                         <?php echo esc_html($booking_page_button_text); ?>
                     </a>
                 <?php } ?>
-                <!-- Qui rimane il markup esistente per eventuali necessità -->
+                <!-- Visible Credit Preferences -->
                 <h3><?php echo 'Visible Credit Preferences'; ?></h3>
                 <p>
                     <label>
@@ -333,18 +344,9 @@ if ( $new_status !== $old_status ) {
 
             <?php syncbooking_render_page_selection(); ?>
 
-<?php
-syncbooking_fetch_and_save_website_data();
-?>
-            
+            <?php syncbooking_fetch_and_save_website_data(); ?>
             
         </div>
-
-
-
-        
-
-
 
         <p class="submit">
             <input type="submit" name="submit" id="submit" class="button button-primary" value="<?php esc_attr_e('Save Changes', 'syncbooking'); ?>">

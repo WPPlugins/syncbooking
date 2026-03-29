@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.26.0
+Version: 1.28.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.26.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.27.0" );
 
 global $syncbooking_structure_data;
 
@@ -601,16 +601,21 @@ function syncbooking_render_page_selection() {
     echo '</div>';
     echo '</div>';
      // ---------------------- Site Colors Card ----------------------
-     $website_data = get_option('syncbooking_website_data');
-     $brand_primary          = sanitize_hex_color($website_data['brand_primary'] ?? '#ffffff');
-     $brand_secondary        = sanitize_hex_color($website_data['brand_secondary'] ?? '#ffffff');
-     $menu_button_link_color = sanitize_hex_color($website_data['menu_button_link_color'] ?? '#ffffff');
- 
-     $color_fields = [
-         'Primary Color'        => $brand_primary,
-         'Secondary Color'      => $brand_secondary,
-         'Button Link Color'    => $menu_button_link_color,
-     ];
+    $website_data = get_option('syncbooking_website_data');
+
+    $brand_primary          = sanitize_hex_color($website_data['brand_primary'] ?? '#ffffff');
+    $brand_secondary        = sanitize_hex_color($website_data['brand_secondary'] ?? '#ffffff');
+    $menu_link_color        = sanitize_hex_color($website_data['menu_link_color'] ?? '#ffffff');
+    $menu_hoverlink_color   = sanitize_hex_color($website_data['menu_hoverlink_color'] ?? '#ffffff');
+    $menu_button_link_color = sanitize_hex_color($website_data['menu_button_link_color'] ?? '#ffffff');
+
+    $color_fields = [
+        'Primary Color'        => $brand_primary,
+        'Secondary Color'      => $brand_secondary,
+        'Menu Link Color'      => $menu_link_color,
+        'Menu Hover Link Color'=> $menu_hoverlink_color,
+        'Button Link Color'    => $menu_button_link_color,
+    ];
  
      echo '<div class="syncbooking-card jetpack-style">';
      echo '<h3>Site Colors</h3>';
@@ -737,4 +742,35 @@ function syncbooking_dequeue_unwanted_assets() {
 
 add_action('wp_enqueue_scripts', 'syncbooking_dequeue_unwanted_assets', 9999);
 
-include plugin_dir_path(__FILE__) . 'admin/sync-booking-colors.php';
+//Cron per aggiornamento del plugin da Syncbooking
+add_filter('cron_schedules', function ($schedules) {
+    $schedules['five_minutes'] = array(
+        'interval' => 300,
+        'display'  => __('Every 5 Minutes', 'syncbooking'),
+    );
+    return $schedules;
+});
+
+add_action('syncbooking_five_min_event', 'syncbooking_fetch_and_save_website_data');
+
+function syncbooking_activate_cron() {
+    wp_clear_scheduled_hook('syncbooking_hourly_event');
+    wp_clear_scheduled_hook('syncbooking_five_min_event');
+
+    if (! wp_next_scheduled('syncbooking_five_min_event')) {
+        wp_schedule_event(time(), 'five_minutes', 'syncbooking_five_min_event');
+    }
+}
+register_activation_hook(syncbooking_PLUGIN_FILE, 'syncbooking_activate_cron');
+
+function syncbooking_deactivate_cron() {
+    wp_clear_scheduled_hook('syncbooking_five_min_event');
+}
+register_deactivation_hook(syncbooking_PLUGIN_FILE, 'syncbooking_deactivate_cron');
+
+function syncbooking_ensure_five_min_cron() {
+    if (! wp_next_scheduled('syncbooking_five_min_event')) {
+        wp_schedule_event(time(), 'five_minutes', 'syncbooking_five_min_event');
+    }
+}
+add_action('init', 'syncbooking_ensure_five_min_cron');

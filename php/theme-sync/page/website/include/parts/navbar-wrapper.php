@@ -8,6 +8,7 @@
                 <div class="gap-0-5-horizontal">
                   <?php
                   // Controlla se i dati sono disponibili
+
                       if (!empty($structure_data)) {
                           // Stampa i menu ricevuti
                           foreach ($structure_data as $key => $menu) {

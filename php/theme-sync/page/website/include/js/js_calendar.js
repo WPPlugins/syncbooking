@@ -450,34 +450,58 @@ calendarInput.addEventListener("click", () => {
     );
   }
 
-  function mostra(ID) {
-    console.log("Funzione mostra chiamata con ID:", ID);
+function mostra(ids) {
+  console.log("Funzione mostra chiamata con:", ids);
 
+  if (!ids) return;
+
+  // Normalizza e splitta in array
+  const idArray = String(ids)
+    .split(",")
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  if (idArray.length === 0) {
+    alert("Errore: nessun ID valido fornito!");
+    return;
+  }
+
+  const elements = [];
+  const seen = new Set();
+
+  idArray.forEach(ID => {
     const galleryContainer = document.querySelector("#galleriaJS" + ID);
     if (!galleryContainer) {
-      console.error("Errore: Galleria non trovata per ID:", ID);
-      alert("Errore: Galleria non trovata!");
+      console.warn("Galleria non trovata per ID:", ID);
       return;
     }
 
     const links = galleryContainer.querySelectorAll("a.glightbox");
-    console.log("Numero di immagini trovate:", links.length);
+    console.log(`ID ${ID}: trovate ${links.length} immagini`);
 
-    if (links.length === 0) {
-      console.error("Errore: Nessuna immagine trovata per ID:", ID);
-      alert("Errore: Nessuna immagine trovata!");
-      return;
-    }
+    links.forEach(a => {
+      const href = a.getAttribute("href");
+      if (href && !seen.has(href)) {
+        seen.add(href);
+        elements.push({
+          href: href,
+          type: "image",
+          title: a.getAttribute("data-title") || ""
+        });
+      }
+    });
+  });
 
-    const lightbox = GLightbox({ selector: ".glightbox" });
-
-    console.log("Glightbox inizializzato con successo per ID:", ID);
-
-    setTimeout(() => {
-      links[0].click();
-    }, 500);
+  if (elements.length === 0) {
+    alert("Errore: nessuna immagine trovata!");
+    return;
   }
 
-  // ✅ Rende la funzione accessibile globalmente
-  window.mostra = mostra;
+  const lightbox = GLightbox({ elements });
+  lightbox.open();
+  console.log("Glightbox aperto con", elements.length, "immagini combinate.");
+}
+
+// ✅ Rende la funzione accessibile globalmente
+window.mostra = mostra;
 });
