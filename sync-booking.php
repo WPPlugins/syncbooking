@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.33.0
+Version: 1.34.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.33.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.34.0" );
 
 global $syncbooking_structure_data;
 

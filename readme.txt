@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.33.0
+Stable tag: 1.34.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,11 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.34.0 =
+* Updated the booking page theme to match the latest theme01 HTML.
+* Refreshed search result markup compatibility for the injected booking results.
+* Functionality unchanged: search, availability, gallery, room selection and checkout flow keep the same hooks and behaviour.
 
 = 1.33.0 =
 * Compatibility: tested up to WordPress 7.0.
