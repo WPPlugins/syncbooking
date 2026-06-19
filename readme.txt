@@ -1,8 +1,8 @@
 === SyncBooking ===
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
-Tested up to: 6.8  
-Stable tag: 1.32.0
+Tested up to: 7.0  
+Stable tag: 1.33.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.33.0 =
+* Compatibility: tested up to WordPress 7.0.
 
 = 1.32.0 =
 * Refreshed plugin admin UI (theme01 palette): cleaner cards, tabs and buttons in the SyncBooking accent colour. Settings and behaviour unchanged.
