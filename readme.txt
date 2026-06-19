@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 6.8  
-Stable tag: 1.28.0  
+Stable tag: 1.29.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -74,15 +74,23 @@ For compliance with WordPress.org guidelines, the original (non-minified) source
 
 **Webflow-generated assets**
 
-* `php/theme-sync/js/webflow.js` & `php/theme-sync/js/webflow-touch.js`  
-  * Exported from Webflow.com  
-  * Original versions: `webflow-uncompressed.js`, `webflow-touch-uncompressed.js`  
-* `php/bar-sync/js/webflow.js`  
-  * Same origin; source: `webflow-uncompressed.js`
+* `php/theme-sync/js/webflow.js` & `php/theme-sync/js/webflow-touch.js`
+  * Exported from Webflow.com
+  * Original versions: `webflow-uncompressed.js`, `webflow-touch-uncompressed.js`
 
 **Custom scripts**
 
-* `php/bar-sync/js/form.js` – custom, not minified.
+* `php/bar-sync/js/bar.js` – booking bar (date-range calendar + submit), custom, not minified.
 
-No build tools (npm, webpack, etc.) are required to use or extend this plugin.  
+No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
+
+== Changelog ==
+
+= 1.29.0 =
+* New booking bar design (theme01): date-range calendar, refreshed typography and layout.
+* The bar now follows each structure's brand colour and no longer bundles the Webflow CSS/JS (lighter footprint on the host site).
+* Functionality unchanged: it still submits arrival, nights, houses, guests and kids to the booking page.
+
+= 1.28.0 =
+* Asset cache-busting aligned with the plugin version.
