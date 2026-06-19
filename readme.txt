@@ -1,12 +1,12 @@
 === SyncBooking ===
-Tags: booking, hotel, BNB, vacation, reservations
-Requires at least: 5.0
-Tested up to: 7.0
-Stable tag: 1.34.2
-Requires PHP: 7.2
-Contributors: automaticbnb
-License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+Tags: booking, hotel, BNB, vacation, reservations  
+Requires at least: 5.0  
+Tested up to: 7.0  
+Stable tag: 1.35.0
+Requires PHP: 7.2  
+Contributors: automaticbnb  
+License: GPLv2 or later  
+License URI: http://www.gnu.org/licenses/gpl-2.0.html  
 
 SyncBooking simplifies hotel and BNB reservations with a real-time availability calendar and WooCommerce integration.
 
@@ -16,68 +16,82 @@ SyncBooking simplifies hotel and BNB reservations with a real-time availability 
 
 == External Services ==
 
-This plugin connects to external services to validate API keys, retrieve booking data and load the booking theme fonts.
+This plugin connects to external services to validate API keys, retrieve booking data, render UI assets and provide media functionality.
 
-1. **SyncBooking API**
-   Used to send email reminders or retrieve booking details.
+1. **SyncBooking API**  
+   Used to send email reminders or retrieve booking details.  
 
-   * **What**: API service to send messages or retrieve bookings
-   * **Data sent**: User email address and booking code
-   * **When**: When a user clicks the "Send Email" or "Retrieve Booking" button
-   * **Where**: `https://booking.syncbooking.com/api-send-email/`
-   * **Provider**: SyncBooking.com
-   * **Terms**: <https://syncbooking.com/terms>
-   * **Privacy**: <https://syncbooking.com/privacy>
+   * **What**: API service to send messages or retrieve bookings  
+   * **Data sent**: User email address and booking code  
+   * **When**: When a user clicks the “Send Email” or “Retrieve Booking” button  
+   * **Where**: `https://booking.syncbooking.com/api-send-email/`  
+   * **Provider**: SyncBooking.com  
+   * **Terms**: <https://syncbooking.com/terms>  
+   * **Privacy**: <https://syncbooking.com/privacy>  
 
-2. **Google Fonts**
-   Loads the Cormorant Garamond and Jost fonts used by the theme01 booking interface.
+2. **Webflow Fonts**  
+   Loads UI font resources (base64-embedded) exported from Webflow.  
 
-   * **What**: Font files and standard browser request metadata
-   * **Data sent**: Standard browser request metadata only
-   * **When**: On SyncBooking booking pages using the theme01 interface
-   * **Provider**: Google LLC
-   * **Terms**: <https://policies.google.com/terms>
-   * **Privacy**: <https://policies.google.com/privacy>
+   * **What**: Font files only (no user data)  
+   * **Data sent**: None – fonts are embedded locally  
+   * **When**: On pages using Webflow-styled components  
+   * **Provider**: Webflow Inc.  
+   * **Terms**: <https://webflow.com/legal/terms>  
+   * **Privacy**: <https://webflow.com/legal/privacy>  
 
-These services are essential for core plugin features.
-No personal data is transmitted unless triggered by explicit user actions (e.g., submitting a form).
+3. **Cloudflare Turnstile**  
+   Provides CAPTCHA protection for forms built with Webflow components.  
+
+   * **What**: CAPTCHA JavaScript (`https://challenges.cloudflare.com/turnstile/v0/api.js`)  
+   * **Data sent**: IP address and browser metadata for anti-bot analysis  
+   * **When**: When a form protected by Turnstile is displayed or submitted  
+   * **Provider**: Cloudflare Inc.  
+   * **Terms**: <https://www.cloudflare.com/terms/>  
+   * **Privacy**: <https://www.cloudflare.com/privacypolicy/>  
+
+4. **Google IMA SDK**  
+   Enables ad-supported video playback inside the bundled Plyr player.  
+
+   * **What**: Loads ad SDK script (`https://imasdk.googleapis.com/js/sdkloader/ima3.js`)  
+   * **Data sent**: IP address and basic interaction data when videos are played  
+   * **When**: Only when a video using IMA ads is loaded or played  
+   * **Provider**: Google LLC  
+   * **Terms**: <https://policies.google.com/terms>  
+   * **Privacy**: <https://policies.google.com/privacy>  
+
+These services are essential for core plugin features.  
+No personal data is transmitted unless triggered by explicit user actions (e.g., submitting a form or playing a video).
 
 == Source Code ==
 
-This plugin bundles both custom and third-party JavaScript files.
-For compliance with WordPress.org guidelines, the original source is included or referenced.
+This plugin bundles both custom and third-party JavaScript files.  
+For compliance with WordPress.org guidelines, the original (non-minified) source is included or referenced.
 
-**Third-party libraries**
+**Third-party library**
 
-* `php/theme-sync/page/website/include/js_calendar/flatpickr/flatpickr.min.js`
-  * Flatpickr date picker, bundled locally.
-* `php/theme-sync/page/website/include/js_calendar/glightbox/glightbox.min.js`
-  * GLightbox image gallery, bundled locally.
+* `php/theme-sync/js/webfont.js` → Web Font Loader v1.6.26  
+  * License: Apache 2.0 (see file header)  
+
+**Webflow-generated assets**
+
+* `php/theme-sync/js/webflow.js` & `php/theme-sync/js/webflow-touch.js`
+  * Exported from Webflow.com
+  * Original versions: `webflow-uncompressed.js`, `webflow-touch-uncompressed.js`
 
 **Custom scripts**
 
-* `php/bar-sync/js/bar.js` - booking bar (date-range calendar + submit), custom, not minified.
-* `php/theme-sync/page/website/include/js/js_calendar.js` - booking page calendar and search, custom, not minified.
-* `php/theme-sync/page/website/include/js/next.js` - booking selection flow, custom, not minified.
-* `php/theme-sync/page/website/include/js/js_sendemail.js` - retrieve-booking email flow, custom, not minified.
+* `php/bar-sync/js/bar.js` – booking bar (date-range calendar + submit), custom, not minified.
 
 No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
 
-= 1.34.2 =
-* Removed legacy exported CSS/JS, Webfont, Plyr, demo image and unused popup/template assets from the plugin package.
-* Booking pages now load only the theme01 stylesheet, Flatpickr, GLightbox and SyncBooking custom scripts.
-
-= 1.34.1 =
-* Aligned the booking page header, footer and shell markup with the theme01 plugin booking HTML.
-* Improved direct search URLs by reading `syncbooking_depart` and showing API errors inside the results area.
+= 1.35.0 =
+* Booking page: the whole section after the gallery (accommodation results, info sections and support) now comes entirely from the api-search backend; the plugin only provides the container. Added theme01 styling for the injected results (room cards, prices, amenities, info sections).
 
 = 1.34.0 =
-* Updated the booking page theme to match the latest theme01 HTML.
-* Refreshed search result markup compatibility for the injected booking results.
-* Functionality unchanged: search, availability, gallery, room selection and checkout flow keep the same hooks and behaviour.
+* Fix: the booking/manage page header was oversized (a CSS class-name collision made the "Manage Booking" link inherit the page-wrapper min-height). Renamed the wrapper class. Tidier footer (hide empty social links, show structure name).
 
 = 1.33.0 =
 * Compatibility: tested up to WordPress 7.0.
@@ -94,7 +108,7 @@ Developers may edit the provided readable source files directly.
 
 = 1.29.0 =
 * New booking bar design (theme01): date-range calendar, refreshed typography and layout.
-* The bar now follows each structure's brand colour and no longer bundles the old exported CSS/JS (lighter footprint on the host site).
+* The bar now follows each structure's brand colour and no longer bundles the Webflow CSS/JS (lighter footprint on the host site).
 * Functionality unchanged: it still submits arrival, nights, houses, guests and kids to the booking page.
 
 = 1.28.0 =
