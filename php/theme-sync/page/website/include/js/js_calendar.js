@@ -23,7 +23,6 @@ document.addEventListener("DOMContentLoaded", function () {
   let urlGuests = parseInt(urlParams.get("syncbooking_guests") || "1", 10);
   let urlHouses = parseInt(urlParams.get("syncbooking_houses") || "1", 10);
   const arriveStr = urlParams.get("syncbooking_arrive");
-  const departStr = urlParams.get("syncbooking_depart");
   const nights = parseInt(urlParams.get("syncbooking_nights"), 10);
   const kids = urlParams.get("syncbooking_kids");
 
@@ -382,87 +381,33 @@ calendarInput.addEventListener("click", () => {
     const arrivalTimestamp = convertToTimestampUTC(dates[0].trim());
     const departureTimestamp = convertToTimestampUTC(dates[1].trim());
 
-    const body = new URLSearchParams({
-      arrival: String(arrivalTimestamp),
-      departure: String(departureTimestamp),
-      accommodation: String(accommodation),
-      houses: String(houses),
-      guests: String(guests),
-    });
-
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "https://booking.syncbooking.com/search/", true);
-    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+    xhr.open("POST", "https://booking.syncbooking.com/api-search", true);
+    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
 
     xhr.onload = function () {
-      const descriptionBox = document.getElementById("description_box");
-      if (!descriptionBox) return;
-
       if (xhr.status === 200) {
-        const responseText = xhr.responseText || "";
-        try {
-          const json = JSON.parse(responseText);
-          if (json && json.error) {
-            descriptionBox.innerHTML =
-              '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>' +
-              escapeHtml(json.error) +
-              "</p></div>";
-            return;
-          }
-        } catch (_) {}
-
-        descriptionBox.innerHTML = responseText;
-        initSyncbookingTabs(descriptionBox);
-        return;
-      }
-
-      descriptionBox.innerHTML =
-        '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>The search service returned status ' +
-        xhr.status +
-        ".</p></div>";
-    };
-
-    xhr.onerror = function () {
-      const descriptionBox = document.getElementById("description_box");
-      if (descriptionBox) {
-        descriptionBox.innerHTML =
-          '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>Unable to contact the search service.</p></div>';
+        document.getElementById("description_box").innerHTML = xhr.responseText;
+        if (typeof Webflow !== "undefined") {
+          Webflow.destroy();
+          Webflow.ready();
+          Webflow.require("ix2")?.init();
+        }
       }
     };
 
-    xhr.send(body.toString());
-  }
-
-  function initSyncbookingTabs(root) {
-    root.querySelectorAll(".w-tabs").forEach((tabs) => {
-      const links = Array.from(tabs.querySelectorAll(".w-tab-link[data-w-tab]"));
-      const panes = Array.from(tabs.querySelectorAll(".w-tab-pane[data-w-tab]"));
-
-      if (!links.length || !panes.length) return;
-
-      const activate = (tabName) => {
-        links.forEach((link) => {
-          link.classList.toggle("w--current", link.getAttribute("data-w-tab") === tabName);
-        });
-        panes.forEach((pane) => {
-          const isActive = pane.getAttribute("data-w-tab") === tabName;
-          pane.classList.toggle("w--tab-active", isActive);
-          pane.style.display = isActive ? "" : "none";
-        });
-        tabs.setAttribute("data-current", tabName);
-      };
-
-      links.forEach((link) => {
-        if (link.classList.contains("tab-blocco-click")) return;
-        link.addEventListener("click", (event) => {
-          event.preventDefault();
-          activate(link.getAttribute("data-w-tab"));
-        });
-      });
-
-      const currentLink = links.find((link) => link.classList.contains("w--current")) || links[0];
-      activate(currentLink.getAttribute("data-w-tab"));
-    });
+    xhr.send(
+      "arrival=" +
+        encodeURIComponent(arrivalTimestamp) +
+        "&departure=" +
+        encodeURIComponent(departureTimestamp) +
+        "&accommodation=" +
+        encodeURIComponent(accommodation) +
+        "&houses=" +
+        encodeURIComponent(houses) +
+        "&guests=" +
+        encodeURIComponent(guests)
+    );
   }
 
   function convertToTimestampUTC(dateStr) {
@@ -470,47 +415,29 @@ calendarInput.addEventListener("click", () => {
     return Math.floor(Date.UTC(`20${year}`, month - 1, day) / 1000);
   }
 
-  function escapeHtml(value) {
-    return String(value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
-  if (arriveStr && urlGuests && urlHouses) {
+  if (arriveStr && nights && urlGuests && urlHouses && kids !== null) {
     const [day, month, year] = arriveStr.split("/");
     const arriveDate = new Date(`20${year}`, month - 1, day);
-    let departureDate = null;
+    const departureDate = new Date(arriveDate);
+    departureDate.setDate(arriveDate.getDate() + nights);
 
-    if (departStr) {
-      const [departDay, departMonth, departYear] = departStr.split("/");
-      departureDate = new Date(`20${departYear}`, departMonth - 1, departDay);
-    } else if (nights) {
-      departureDate = new Date(arriveDate);
-      departureDate.setDate(arriveDate.getDate() + nights);
+    const formattedArrival = formatDate(arriveDate);
+    const formattedDeparture = formatDate(departureDate);
+    const dateRange = `${formattedArrival} to ${formattedDeparture}`;
+
+    if (rangeDatesInput) {
+      rangeDatesInput.value = dateRange;
+      rangeDatesInput.placeholder = dateRange;
+    }
+    if (calendarInput) {
+      calendarInput.value = dateRange;
+      calendarInput.placeholder = dateRange;
     }
 
-    if (departureDate && departureDate > arriveDate) {
-      const formattedArrival = formatDate(arriveDate);
-      const formattedDeparture = formatDate(departureDate);
-      const dateRange = `${formattedArrival} to ${formattedDeparture}`;
+    const kidsSelect = document.getElementById("kids_number");
+    if (kidsSelect) kidsSelect.value = kids;
 
-      if (rangeDatesInput) {
-        rangeDatesInput.value = dateRange;
-        rangeDatesInput.placeholder = dateRange;
-      }
-      if (calendarInput) {
-        calendarInput.value = dateRange;
-        calendarInput.placeholder = dateRange;
-      }
-
-      const kidsSelect = document.getElementById("kids_number");
-      if (kidsSelect && kids !== null) kidsSelect.value = kids;
-
-      window.setTimeout(inviaRichiesta, 0);
-    }
+    inviaRichiesta();
   }
 
   function formatDate(date) {

@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.35.0
+Stable tag: 1.36.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.36.0 =
+* Fix: the booking page search now calls the new backend endpoint (/api-search) instead of the retired /search/ (which returned 404, so no results showed). Availability calendar unchanged.
 
 = 1.35.0 =
 * Booking page: the whole section after the gallery (accommodation results, info sections and support) now comes entirely from the api-search backend; the plugin only provides the container. Added theme01 styling for the injected results (room cards, prices, amenities, info sections).
