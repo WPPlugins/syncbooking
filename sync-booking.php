@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.34.1
+Version: 1.34.2
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.34.1" );
+define( 'syncbooking_PLUGIN_VERSION', "1.34.2" );
 
 global $syncbooking_structure_data;
 
@@ -567,7 +567,7 @@ function syncbooking_render_page_selection() {
     echo '<div class="syncbooking-card jetpack-style">';
     echo '<h3>4. Select Pages or Posts for Custom Top Bar</h3>';
     echo '<ul class="syncbooking-steps">';
-    echo '<li>Select which pages or posts should display the custom Webflow navigation bar.</li>';
+    echo '<li>Select which pages or posts should display the custom booking navigation bar.</li>';
     echo '<li>If none is selected, the Home page will be used by default.</li>';
     echo '</ul>';
 
@@ -698,9 +698,6 @@ function syncbooking_dequeue_unwanted_assets() {
     $allowed_styles = [
         'flatpickr-css',
         'glightbox-css',
-        'syncbooking-normalize',
-        'syncbooking-webflow',
-        'syncbooking-booking',
         'syncbooking-booking-theme01',
         'syncbooking-menu-bar',
         'syncbooking-flatpickr-css'
@@ -711,12 +708,8 @@ function syncbooking_dequeue_unwanted_assets() {
         'flatpickr-js',
         'syncbooking-flatpickr-js',
         'glightbox-js',
-        'webfont-loader',
         'jquery',
-        'webflow-jquery', // se lo registri così
-        'webflow-js',
         'syncbooking-calendar-app',
-        'syncbooking-webflow-touch',
         'syncbooking-custom-bar',
         'syncbooking-js-sendemail',
         'syncbooking-next-app'

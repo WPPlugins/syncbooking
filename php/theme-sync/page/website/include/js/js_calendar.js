@@ -412,11 +412,7 @@ calendarInput.addEventListener("click", () => {
         } catch (_) {}
 
         descriptionBox.innerHTML = responseText;
-        if (typeof Webflow !== "undefined") {
-          Webflow.destroy();
-          Webflow.ready();
-          Webflow.require("ix2")?.init();
-        }
+        initSyncbookingTabs(descriptionBox);
         return;
       }
 
@@ -435,6 +431,38 @@ calendarInput.addEventListener("click", () => {
     };
 
     xhr.send(body.toString());
+  }
+
+  function initSyncbookingTabs(root) {
+    root.querySelectorAll(".w-tabs").forEach((tabs) => {
+      const links = Array.from(tabs.querySelectorAll(".w-tab-link[data-w-tab]"));
+      const panes = Array.from(tabs.querySelectorAll(".w-tab-pane[data-w-tab]"));
+
+      if (!links.length || !panes.length) return;
+
+      const activate = (tabName) => {
+        links.forEach((link) => {
+          link.classList.toggle("w--current", link.getAttribute("data-w-tab") === tabName);
+        });
+        panes.forEach((pane) => {
+          const isActive = pane.getAttribute("data-w-tab") === tabName;
+          pane.classList.toggle("w--tab-active", isActive);
+          pane.style.display = isActive ? "" : "none";
+        });
+        tabs.setAttribute("data-current", tabName);
+      };
+
+      links.forEach((link) => {
+        if (link.classList.contains("tab-blocco-click")) return;
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          activate(link.getAttribute("data-w-tab"));
+        });
+      });
+
+      const currentLink = links.find((link) => link.classList.contains("w--current")) || links[0];
+      activate(currentLink.getAttribute("data-w-tab"));
+    });
   }
 
   function convertToTimestampUTC(dateStr) {

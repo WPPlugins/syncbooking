@@ -1,7 +1,6 @@
 /* =========================================================================
  * SyncBooking · Booking page skin (theme01)
- * Scoped under .sbk-page so it never touches the Webflow markup that the
- * remote /search/ endpoint injects into #description_box.
+ * Scoped under .sbk-page and the new theme01 classes used by the booking UI.
  * Colours follow the structure brand (--syncbooking_maincolor), with the
  * theme01 palette as fallback.
  * ========================================================================= */
