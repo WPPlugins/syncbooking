@@ -19,6 +19,8 @@ function syncbooking_enqueue_assets_only_on_booking_page() {
         wp_enqueue_style('syncbooking-normalize', $css_base . 'normalize.css', [], syncbooking_PLUGIN_VERSION);
         wp_enqueue_style('syncbooking-webflow',   $css_base . 'webflow.css',   [], syncbooking_PLUGIN_VERSION);
         wp_enqueue_style('syncbooking-booking',   $css_base . 'booking-8aa063.webflow.css', [], syncbooking_PLUGIN_VERSION);
+        // Nuovo skin theme01 (carica DOPO il CSS Webflow per avere la precedenza)
+        wp_enqueue_style('syncbooking-booking-theme01', $css_base . 'booking-theme01.css', ['syncbooking-booking'], syncbooking_PLUGIN_VERSION);
 
         wp_enqueue_script('syncbooking-webfont-loader', esc_url(syncbooking_PLUGIN_URL . 'php/theme-sync/js/webfont.js'), ['jquery'], syncbooking_PLUGIN_VERSION, true);
         wp_enqueue_script('syncbooking-webflow-touch', plugin_dir_url(__FILE__) . 'php/theme-sync/js/webflow-touch.js', ['jquery'], syncbooking_PLUGIN_VERSION, true);
@@ -86,6 +88,7 @@ function syncbooking_print_head_assets() {
         'syncbooking-normalize',
         'syncbooking-webflow',
         'syncbooking-booking',
+        'syncbooking-booking-theme01',
         'flatpickr-css',
         'glightbox-css',
     ];
