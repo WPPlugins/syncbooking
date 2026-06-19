@@ -387,7 +387,11 @@ calendarInput.addEventListener("click", () => {
 
     xhr.onload = function () {
       if (xhr.status === 200) {
-        document.getElementById("description_box").innerHTML = xhr.responseText;
+        // Rimuove eventuali Notice/Warning PHP anteposti dal backend prima dell'HTML
+        var __html = xhr.responseText;
+        var __i = __html.search(/<style|<h2|<div id="description_box"/i);
+        if (__i > 0) __html = __html.slice(__i);
+        document.getElementById("description_box").innerHTML = __html;
         if (typeof Webflow !== "undefined") {
           Webflow.destroy();
           Webflow.ready();

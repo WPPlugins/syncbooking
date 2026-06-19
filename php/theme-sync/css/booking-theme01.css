@@ -166,3 +166,15 @@
   .sbk-layout{grid-template-columns:1fr;}
   .sbk-side{position:static;}
 }
+
+/* ===== remote results: overflow & cleanup fixes ===== */
+.sbk-page .sbk-body{overflow-x:hidden;}
+.sbk-page #description_box img{max-width:100%;}
+.sbk-page #description_box .w-slider,.sbk-page #description_box .w-slider-mask{max-width:100%;}
+.sbk-page #description_box .slide-image{width:100%;height:auto;}
+.sbk-page #description_box .w-form-done,.sbk-page #description_box .w-form-fail{display:none!important;}
+.sbk-page .heading-box-show-all-mobile{display:none;}
+@media(max-width:768px){
+  .sbk-page .heading-box-show-all{display:none;}
+  .sbk-page .heading-box-show-all-mobile{display:block;}
+}
