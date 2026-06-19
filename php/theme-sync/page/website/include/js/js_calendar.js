@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let urlGuests = parseInt(urlParams.get("syncbooking_guests") || "1", 10);
   let urlHouses = parseInt(urlParams.get("syncbooking_houses") || "1", 10);
   const arriveStr = urlParams.get("syncbooking_arrive");
+  const departStr = urlParams.get("syncbooking_depart");
   const nights = parseInt(urlParams.get("syncbooking_nights"), 10);
   const kids = urlParams.get("syncbooking_kids");
 
@@ -381,33 +382,59 @@ calendarInput.addEventListener("click", () => {
     const arrivalTimestamp = convertToTimestampUTC(dates[0].trim());
     const departureTimestamp = convertToTimestampUTC(dates[1].trim());
 
+    const body = new URLSearchParams({
+      arrival: String(arrivalTimestamp),
+      departure: String(departureTimestamp),
+      accommodation: String(accommodation),
+      houses: String(houses),
+      guests: String(guests),
+    });
+
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "https://booking.syncbooking.com/search/", true);
-    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+    xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
 
     xhr.onload = function () {
+      const descriptionBox = document.getElementById("description_box");
+      if (!descriptionBox) return;
+
       if (xhr.status === 200) {
-        document.getElementById("description_box").innerHTML = xhr.responseText;
+        const responseText = xhr.responseText || "";
+        try {
+          const json = JSON.parse(responseText);
+          if (json && json.error) {
+            descriptionBox.innerHTML =
+              '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>' +
+              escapeHtml(json.error) +
+              "</p></div>";
+            return;
+          }
+        } catch (_) {}
+
+        descriptionBox.innerHTML = responseText;
         if (typeof Webflow !== "undefined") {
           Webflow.destroy();
           Webflow.ready();
           Webflow.require("ix2")?.init();
         }
+        return;
+      }
+
+      descriptionBox.innerHTML =
+        '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>The search service returned status ' +
+        xhr.status +
+        ".</p></div>";
+    };
+
+    xhr.onerror = function () {
+      const descriptionBox = document.getElementById("description_box");
+      if (descriptionBox) {
+        descriptionBox.innerHTML =
+          '<div class="sbk-results-empty"><h3>Search unavailable</h3><p>Unable to contact the search service.</p></div>';
       }
     };
 
-    xhr.send(
-      "arrival=" +
-        encodeURIComponent(arrivalTimestamp) +
-        "&departure=" +
-        encodeURIComponent(departureTimestamp) +
-        "&accommodation=" +
-        encodeURIComponent(accommodation) +
-        "&houses=" +
-        encodeURIComponent(houses) +
-        "&guests=" +
-        encodeURIComponent(guests)
-    );
+    xhr.send(body.toString());
   }
 
   function convertToTimestampUTC(dateStr) {
@@ -415,29 +442,47 @@ calendarInput.addEventListener("click", () => {
     return Math.floor(Date.UTC(`20${year}`, month - 1, day) / 1000);
   }
 
-  if (arriveStr && nights && urlGuests && urlHouses && kids !== null) {
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  if (arriveStr && urlGuests && urlHouses) {
     const [day, month, year] = arriveStr.split("/");
     const arriveDate = new Date(`20${year}`, month - 1, day);
-    const departureDate = new Date(arriveDate);
-    departureDate.setDate(arriveDate.getDate() + nights);
+    let departureDate = null;
 
-    const formattedArrival = formatDate(arriveDate);
-    const formattedDeparture = formatDate(departureDate);
-    const dateRange = `${formattedArrival} to ${formattedDeparture}`;
-
-    if (rangeDatesInput) {
-      rangeDatesInput.value = dateRange;
-      rangeDatesInput.placeholder = dateRange;
-    }
-    if (calendarInput) {
-      calendarInput.value = dateRange;
-      calendarInput.placeholder = dateRange;
+    if (departStr) {
+      const [departDay, departMonth, departYear] = departStr.split("/");
+      departureDate = new Date(`20${departYear}`, departMonth - 1, departDay);
+    } else if (nights) {
+      departureDate = new Date(arriveDate);
+      departureDate.setDate(arriveDate.getDate() + nights);
     }
 
-    const kidsSelect = document.getElementById("kids_number");
-    if (kidsSelect) kidsSelect.value = kids;
+    if (departureDate && departureDate > arriveDate) {
+      const formattedArrival = formatDate(arriveDate);
+      const formattedDeparture = formatDate(departureDate);
+      const dateRange = `${formattedArrival} to ${formattedDeparture}`;
 
-    inviaRichiesta();
+      if (rangeDatesInput) {
+        rangeDatesInput.value = dateRange;
+        rangeDatesInput.placeholder = dateRange;
+      }
+      if (calendarInput) {
+        calendarInput.value = dateRange;
+        calendarInput.placeholder = dateRange;
+      }
+
+      const kidsSelect = document.getElementById("kids_number");
+      if (kidsSelect && kids !== null) kidsSelect.value = kids;
+
+      window.setTimeout(inviaRichiesta, 0);
+    }
   }
 
   function formatDate(date) {

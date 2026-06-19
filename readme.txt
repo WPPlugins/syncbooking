@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.34.0
+Stable tag: 1.34.1
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,10 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.34.1 =
+* Aligned the booking page header, footer and shell markup with the theme01 plugin booking HTML.
+* Improved direct search URLs by reading `syncbooking_depart` and showing API errors inside the results area.
 
 = 1.34.0 =
 * Updated the booking page theme to match the latest theme01 HTML.
