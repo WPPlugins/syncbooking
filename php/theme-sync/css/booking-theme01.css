@@ -178,3 +178,21 @@
   .sbk-page .heading-box-show-all{display:none;}
   .sbk-page .heading-box-show-all-mobile{display:block;}
 }
+
+/* =========================================================================
+ * theme01 chrome (header/footer) on the booking & manage pages.
+ * Uses the real site.css styles; here we only adapt them for these pages.
+ * ========================================================================= */
+/* header/footer colour follows the structure brand */
+body.sbtw{--header-red:var(--syncbooking_maincolor,#8a463f);--header-red-deep:color-mix(in srgb, var(--syncbooking_maincolor,#8a463f) 80%, #000);}
+/* header always solid and in normal flow (these pages have no hero) */
+body.sbtw[data-page="booking"] header#hdr,
+body.sbtw[data-page="manage"] header#hdr{position:static;background:var(--header-red);padding:10px clamp(20px,5vw,56px);box-shadow:0 8px 30px -18px rgba(0,0,0,.5);border-bottom:1px solid rgba(255,255,255,.12);}
+body.sbtw[data-page="booking"] header#hdr .sbtw-logo img,
+body.sbtw[data-page="manage"] header#hdr .sbtw-logo img{height:42px;}
+/* no scroll-reveal observer on these pages -> keep content visible */
+body.sbtw[data-page="booking"] .sbtw-reveal,
+body.sbtw[data-page="manage"] .sbtw-reveal{opacity:1;transform:none;}
+/* footer: 3 columns (logo + info + social) */
+body.sbtw .sbtw-foot-grid--3{grid-template-columns:1.2fr 1fr 1fr;}
+@media(max-width:768px){ body.sbtw .sbtw-foot-grid--3{grid-template-columns:1fr;} }
