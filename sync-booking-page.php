@@ -21,8 +21,13 @@ function syncbooking_enqueue_assets_only_on_booking_page() {
         wp_enqueue_style('syncbooking-booking',   $css_base . 'booking-8aa063.webflow.css', [], syncbooking_PLUGIN_VERSION);
         // Font theme01 (Cormorant Garamond + Jost)
         wp_enqueue_style('syncbooking-theme01-fonts', 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap', [], null);
-        // Chrome theme01 (header/footer) — il vero site.css del tema
-        wp_enqueue_style('syncbooking-theme01-site', $css_base . 'theme01-site.css', ['syncbooking-booking'], syncbooking_PLUGIN_VERSION);
+        // Chrome theme01 (header/footer) — site.css scaricato da remoto, con fallback al bundle
+        $site_css = class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '';
+        if ($site_css) {
+            wp_enqueue_style('syncbooking-theme01-site', $site_css, ['syncbooking-booking'], null);
+        } else {
+            wp_enqueue_style('syncbooking-theme01-site', $css_base . 'theme01-site.css', ['syncbooking-booking'], syncbooking_PLUGIN_VERSION);
+        }
         // Nuovo skin theme01 (carica DOPO site.css e Webflow per avere la precedenza)
         wp_enqueue_style('syncbooking-booking-theme01', $css_base . 'booking-theme01.css', ['syncbooking-theme01-site'], syncbooking_PLUGIN_VERSION);
 
