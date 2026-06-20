@@ -3,16 +3,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Booking</title>
+  <title><?php echo esc_html(!empty($structure_name) ? $structure_name . ' — Booking' : 'Booking'); ?></title>
   <meta content="Booking direct at the best price on the Web. Complete the booking direct from the Website of the Host." name="description">
-  <meta content="Booking" property="og:title">
+  <meta content="<?php echo esc_attr(!empty($structure_name) ? $structure_name : 'Booking'); ?>" property="og:title">
   <meta content="Booking direct at the best price on the Web. Complete the booking direct from the Website of the Host." property="og:description">
-  <meta content="Booking" property="twitter:title">
-  <meta content="Booking direct at the best price on the Web. Complete the booking direct from the Website of the Host." property="twitter:description">
+  <?php if (!empty($logo_link)) : ?><meta content="<?php echo esc_url($logo_link); ?>" property="og:image"><?php endif; ?>
   <meta property="og:type" content="website">
   <meta content="summary_large_image" name="twitter:card">
   <meta content="width=device-width, initial-scale=1" name="viewport">
-  <link href="<?php echo esc_html($website_plugin_dir);?>/images/favicon.png" rel="shortcut icon" type="image/x-icon">
-  <link href="<?php echo esc_html($website_plugin_dir);?>/images/webclip.png" rel="apple-touch-icon">
+  <?php if (!empty($logo_link)) : ?><link href="<?php echo esc_url($logo_link); ?>" rel="shortcut icon"><?php endif; ?>
   <?php if (function_exists('syncbooking_print_head_assets')) syncbooking_print_head_assets(); ?>
 </head>

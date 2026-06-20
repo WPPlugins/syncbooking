@@ -126,6 +126,13 @@ body[data-page="booking"] header#hdr .sbtw-logo img{height:33px;}
 .bk-support-mgr small{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
 .bk-support p{color:var(--muted);font-size:14px;font-style:italic;line-height:1.7;}
 
+/* compat: poche classi strutturali Webflow ancora usate dai risultati (tab) */
+.w-tab-content{position:relative;display:block;overflow:hidden;}
+.w-tab-pane{display:none;}
+.w-tab-pane.w--tab-active{display:block;}
+.w-embed::before,.w-embed::after{content:" ";display:table;grid-column-start:1;grid-row-start:1;}
+.w-embed::after{clear:both;}
+
 /* tab step (multi-casa) + stati risultati (dal backend api-search) */
 .bk-remote-tabs{margin-top:6px;}
 .bk-step-menu{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;border:0;}
