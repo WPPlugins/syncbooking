@@ -30,70 +30,70 @@ $sbtw_logo = !empty($logo_link)
     <?php echo $sbtw_menu . $sbtw_manage; ?>
   </div>
 
-  <!-- ===== Search bar ===== -->
-  <div class="sbk-search">
-    <div class="sbk-wrap">
-      <form class="sbk-bar" onsubmit="return false;">
-        <div class="sbk-cell sbk-caret">
-          <span class="sbk-label"><?php echo esc_html(syncbooking_custom_translate('Structure')); ?></span>
+  <!-- ===== Search bar (bk-bar, identica al mockup) ===== -->
+  <div class="bk-search">
+    <div class="sbtw-wrap">
+      <form class="bk-bar" onsubmit="return false;">
+        <div class="bk-cell bk-has-ico bk-caret">
+          <label><?php echo esc_html(syncbooking_custom_translate('Structure')); ?></label>
           <select id="structure_ID" name="Structure" required>
             <option value="<?php echo esc_attr($structure_id); ?>"><?php echo esc_html($structure_name); ?></option>
           </select>
+          <svg class="bk-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7m0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
         </div>
 
-        <div class="sbk-cell">
-          <span class="sbk-label"><?php echo esc_html(syncbooking_custom_translate('Dates')); ?></span>
-          <div id="dates" class="sbk-datewrap">
+        <div class="bk-cell bk-has-ico bk-dates-cell">
+          <label><?php echo esc_html(syncbooking_custom_translate('Dates')); ?></label>
+          <div id="dates">
             <input id="range_dates" name="Dates" data-name="Dates" type="text" maxlength="256"
                    placeholder="<?php echo esc_attr(syncbooking_custom_translate('Select Dates')); ?>" required>
           </div>
+          <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>
         </div>
 
-        <div class="sbk-cell sbk-caret" <?php if (intval($total_rooms) === 1) echo 'style="display:none"'; ?>>
-          <span class="sbk-label"><?php echo esc_html(syncbooking_custom_translate('Number of') . ' ' . $need_str); ?></span>
+        <div class="bk-cell bk-has-ico bk-caret" <?php if (intval($total_rooms) === 1) echo 'style="display:none"'; ?>>
+          <label><?php echo esc_html(syncbooking_custom_translate('Number of') . ' ' . $need_str); ?></label>
           <select id="house_number" name="house_number" required>
             <?php for ($i = 1; $i <= 10; $i++) echo '<option value="' . $i . '">' . $i . '</option>'; ?>
           </select>
+          <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7M5 10v9h14v-9M10 19v-5h4v5"/></svg>
         </div>
 
-        <div class="sbk-cell sbk-caret">
-          <span class="sbk-label"><?php echo esc_html(syncbooking_custom_translate('Guests')); ?></span>
+        <div class="bk-cell bk-has-ico bk-caret">
+          <label><?php echo esc_html(syncbooking_custom_translate('Guests')); ?></label>
           <select id="guests_number" name="Guests" required>
             <?php for ($i = 1; $i <= 10; $i++) echo '<option value="' . $i . '">' . $i . '</option>'; ?>
           </select>
+          <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>
         </div>
 
-        <div class="sbk-cell sbk-search-btn">
-          <input type="submit" id="search" value="<?php echo esc_attr(syncbooking_custom_translate('Search')); ?>">
+        <div class="bk-cell bk-search-btn">
+          <input type="submit" id="search" value="<?php echo esc_attr(syncbooking_custom_translate('Search')); ?> &#8594;">
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ===== Structure gallery (opens the glightbox gallery) ===== -->
+  <!-- ===== Structure gallery (bk-gallery-grid, apre la glightbox) ===== -->
   <?php if (!empty($image_1)) : ?>
-  <div class="sbk-gallery-sec">
-    <div class="sbk-wrap">
-      <a href="#" class="w-inline-block" style="text-decoration:none;display:block;" onclick="mostra('_structure<?php echo esc_js($structure_id); ?>'); return false;">
-        <div class="sbk-gallery">
+  <div class="bk-gallery-sec">
+    <div class="sbtw-wrap">
+      <a href="#" class="w-inline-block" style="text-decoration:none;display:contents;" onclick="mostra('_structure<?php echo esc_js($structure_id); ?>'); return false;">
+        <div class="bk-gallery-grid">
           <?php foreach (array_filter([$image_1, $image_2, $image_3, $image_4, $image_5]) as $img) : ?>
-            <span><img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_name); ?>" loading="lazy"></span>
+            <a href="#"><img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_name); ?>" loading="lazy"></a>
           <?php endforeach; ?>
-          <span class="sbk-gallery-all">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="16" height="16"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <?php echo esc_html(syncbooking_custom_translate('All photos')); ?>
-          </span>
+          <button class="bk-gallery-allbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><?php echo esc_html(syncbooking_custom_translate('All photos')); ?></button>
         </div>
       </a>
     </div>
   </div>
   <?php endif; ?>
 
-  <!-- ===== Body: everything after the gallery is injected here by the api-search
-            backend (heading, room cards, info sections, support). The plugin only
-            provides the container + an initial empty state. ===== -->
-  <div class="sbk-body">
-    <div class="sbk-wrap">
+  <!-- ===== bk-page: tutto il contenuto dopo la galleria arriva da api-search
+            (heading, card stanze, sezioni info, sidebar supporto) iniettato in #description_box ===== -->
+  <div class="bk-page">
+    <div class="sbtw-wrap">
       <div id="description_box" class="sbk-results">
         <div class="sbk-results-empty">
           <h3><?php echo esc_html(syncbooking_custom_translate('Select dates and guests')); ?></h3>

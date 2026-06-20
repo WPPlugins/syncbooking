@@ -185,10 +185,8 @@
  * ========================================================================= */
 /* header/footer colour follows the structure brand */
 body.sbtw{--header-red:var(--syncbooking_maincolor,#8a463f);--header-red-deep:color-mix(in srgb, var(--syncbooking_maincolor,#8a463f) 80%, #000);}
-/* header always solid and in normal flow (these pages have no hero) */
-body.sbtw[data-page="booking"] header#hdr,
+/* manage page: header solido e in flusso normale (la booking page la gestisce booking-bk.css) */
 body.sbtw[data-page="manage"] header#hdr{position:static;background:var(--header-red);padding:10px clamp(20px,5vw,56px);box-shadow:0 8px 30px -18px rgba(0,0,0,.5);border-bottom:1px solid rgba(255,255,255,.12);}
-body.sbtw[data-page="booking"] header#hdr .sbtw-logo img,
 body.sbtw[data-page="manage"] header#hdr .sbtw-logo img{height:42px;}
 /* no scroll-reveal observer on these pages -> keep content visible */
 body.sbtw[data-page="booking"] .sbtw-reveal,
