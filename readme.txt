@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.45.0
+Stable tag: 1.46.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.46.0 =
+* Booking page header/footer now built by the theme site.js from a per-structure config (window.SBTW_CONFIG): brand/logo, navigation menu, address, contacts and socials are injected from the API JSON. Bundled the updated theme site.js/site.css as a fallback when the downloaded assets are unavailable. Cleanup: removed the now-unused booking includes (search, gallery and service popups) after the page became a single self-contained template.
 
 = 1.45.0 =
 * Booking page fully rebuilt as a single self-contained template matching the theme01 booking layout (v6.0): fixed search bar with a built-in date-range calendar, structure gallery, two-column content (accommodation, amenities, location, surroundings, good-to-know, offers) and a sticky support sidebar, plus a details modal. The page now loads only the downloaded site.css/site.js. Room availability is fetched from the external API as JSON and rendered server-side in PHP (no HTML received from the API). Only texts and photo URLs are dynamic.

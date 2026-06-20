@@ -2,76 +2,170 @@
 <?php
 /**
  * Booking page — replica 1:1 del mockup theme01 plugin-booking.html (v6.0).
- * Pagina UNICA self-contained: solo testi/URL sono dinamici, il resto è identico al mockup.
- * Le stanze arrivano dall'API esterna in formato JSON e vengono renderizzate QUI in PHP
- * (nessun HTML ricevuto dall'API).
+ * Pagina UNICA self-contained. L'header/footer/lightbox/totop e le interazioni
+ * sono iniettati da site.js (l'originale del tema). I contenuti arrivano dall'API
+ * esterna in JSON (nessun HTML dall'API) e vengono renderizzati QUI in PHP.
+ * Solo testi/URL foto sono dinamici.
  */
 include syncbooking_PLUGIN_DIR . 'php/theme-sync/page/common_functions.php';
 
 /* ---- URL asset scaricati (site.css / site.js) con fallback al bundle ---- */
-$sb_site_css = class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '';
-$sb_site_js  = class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '';
-if (!$sb_site_css) { $sb_site_css = syncbooking_PLUGIN_URL . 'php/theme-sync/css/theme01-site.css'; }
+$sb_css_base = syncbooking_PLUGIN_URL . 'php/theme-sync/css/';
+$sb_site_css = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '') ?: ($sb_css_base . 'theme01-site.css');
+$sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: ($sb_css_base . 'theme01-site.js');
 
-/* ---- Galleria struttura (fallback: vuoto) ---- */
+/* ---- Galleria struttura ---- */
 $sb_gallery = array_values(array_filter([$image_1, $image_2, $image_3, $image_4, $image_5]));
 
 /* ====================================================================
- *  STANZE DAL JSON DELL'API
- *  L'API esterna ritorna SOLO JSON. Forma attesa di ogni stanza:
- *  {
- *    "name": "Luxury House for 2 people",
- *    "description": "…",
- *    "stars": 5,
- *    "image": "https://…/room.jpg",
- *    "services_svg": ["<svg…>", …],   // markup icone (svg) dei servizi
- *    "price_total": "160€",
- *    "price_night": "160,00€/night",
- *    "pay_note": "From 19/06 to 20/06",
- *    "select_url": "https://…/checkout"  // dove punta "Select offer"
- *  }
- *  syncbooking_booking_fetch_rooms() interroga l'API con i parametri di ricerca
- *  (GET) e ritorna l'array decodificato. Se non disponibile ritorna [].
+ *  API esterna: ritorna SOLO JSON, qui lo renderizziamo in HTML.
+ *  Params: arrival/departure = timestamp UTC (mezzanotte), accommodation = id.
  * ==================================================================== */
-if (!function_exists('syncbooking_booking_fetch_rooms')) {
-    function syncbooking_booking_fetch_rooms($structure_id) {
-        $arrive = isset($_GET['syncbooking_arrive']) ? sanitize_text_field(wp_unslash($_GET['syncbooking_arrive'])) : '';
-        $depart = isset($_GET['syncbooking_depart']) ? sanitize_text_field(wp_unslash($_GET['syncbooking_depart'])) : '';
-        $guests = isset($_GET['Guests'])             ? intval($_GET['Guests'])        : 0;
-        $houses = isset($_GET['house_number'])       ? intval($_GET['house_number'])  : 0;
-        if (!$arrive || !$depart) return [];
-
+if (!function_exists('syncbooking_booking_api')) {
+    function syncbooking_booking_api($structure_id) {
+        $to_ts = function ($d) {
+            $p = explode('/', trim((string)$d));
+            if (count($p) !== 3) return 0;
+            $y = (int)$p[2]; if ($y < 100) $y += 2000;
+            return gmmktime(0, 0, 0, (int)$p[1], (int)$p[0], $y);
+        };
+        $arr = isset($_GET['syncbooking_arrive']) ? $to_ts(wp_unslash($_GET['syncbooking_arrive'])) : strtotime('today midnight');
+        $dep = isset($_GET['syncbooking_depart']) ? $to_ts(wp_unslash($_GET['syncbooking_depart'])) : strtotime('tomorrow midnight');
+        if (!$arr || !$dep) return null;
         $resp = wp_remote_post('https://booking.syncbooking.com/api-search', [
             'timeout' => 20,
             'body'    => [
-                'structure_id' => $structure_id,
-                'arrive'       => $arrive,
-                'depart'       => $depart,
-                'guests'       => $guests,
-                'houses'       => $houses,
-                'format'       => 'json',
+                'arrival'       => $arr,
+                'departure'     => $dep,
+                'accommodation' => $structure_id,
+                'houses'        => isset($_GET['house_number']) ? intval($_GET['house_number']) : 1,
+                'guests'        => isset($_GET['Guests']) ? intval($_GET['Guests']) : 2,
             ],
         ]);
-        if (is_wp_error($resp)) return [];
-        $data = json_decode(wp_remote_retrieve_body($resp), true);
-        if (!is_array($data)) return [];
-        // accetta sia [ {...} ] sia { "rooms": [ {...} ] }
-        if (isset($data['rooms']) && is_array($data['rooms'])) $data = $data['rooms'];
-        return $data;
+        if (is_wp_error($resp)) return null;
+        $j = json_decode(wp_remote_retrieve_body($resp), true);
+        return is_array($j) ? $j : null;
     }
 }
-$sb_rooms = syncbooking_booking_fetch_rooms($structure_id);
+$api   = syncbooking_booking_api($structure_id);
+$st    = $api['structure']           ?? [];
+$pd    = $api['page_data']           ?? [];
+$av    = $api['availability']        ?? [];
+$dict  = $api['services_dictionary'] ?? [];
+$rooms = $av['available_rooms']      ?? [];
+
+/* helper icona servizio dal dizionario */
+$svc_svg = function ($id) use ($dict) { return $dict[$id]['svg']   ?? ''; };
+$svc_ttl = function ($id) use ($dict) { return $dict[$id]['title'] ?? ''; };
 
 /* stella SVG (identica al mockup) */
 $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg>';
+
+/* mappa regole "good to know" (codici -> testo) */
+$rule_map = [
+    'companion_recommended' => 'Companion recommended.',
+    'no_companion_needed'   => 'No companion needed.',
+    'pets_not_welcome'      => 'Pets not welcome.',
+    'pets_welcome'          => 'Pets welcome.',
+    'no_smoking_inside'     => 'No smoking inside.',
+    'smoking_allowed'       => 'Smoking allowed.',
+    'refund_180d'           => 'Free cancellation up to 180 days before arrival.',
+];
+$rule = function ($k) use ($rule_map) { return $rule_map[$k] ?? ucfirst(str_replace('_', ' ', (string)$k)) . '.'; };
+
+/* dati per la modale (offerte + comfort), costruiti dal JSON */
+$modal_data = [];
+$offers = $pd['services_offers']['items'] ?? [];
+foreach ($offers as $of) {
+    $modal_data['offer' . ($of['number'] ?? $of['key'] ?? '')] = [
+        'sub'   => $pd['services_offers']['title'] ?? 'Offer',
+        'title' => $of['title'] ?? '',
+        'img'   => $of['image'] ?? '',
+        'html'  => '<p>' . esc_html($of['full_text'] ?? ($of['text'] ?? '')) . '</p>',
+        'price' => 'On request', 'note' => '',
+    ];
+}
+$inc = $pd['accommodation_include'] ?? [];
+$comfort_html = '';
+foreach (($inc['service_ids'] ?? []) as $sid) {
+    $t = $svc_ttl($sid); if ($t) $comfort_html .= '<span>' . esc_html($t) . '</span>';
+}
+$modal_data['comfort'] = [
+    'sub' => $inc['title'] ?? 'Accommodation',
+    'title' => $inc['button_label'] ?? 'All comfort of the accommodation',
+    'html' => '<div class="bk-modal-cols"><div class="bk-modal-cat">' . $comfort_html . '</div></div>',
+];
+
+$structure_disp = $st['name'] ?? $structure_name;
+$loc = $pd['location_arrival'] ?? [];
+$sur = $pd['surroundings'] ?? [];
+$gtk = $pd['good_to_know'] ?? [];
+$sup_phone = $st['contact']['phone_number'] ?? '';
+$sup_wa    = preg_replace('/[^0-9]/', '', $sup_phone);
+
+/* ---- Config per site.js: header/footer/menu/footer dinamici dal JSON struttura.
+        site.js legge window.SBTW_CONFIG PRIMA di costruire la chrome. ---- */
+$sbtw_config = null;
+if (!empty($st)) {
+    $addr  = $st['address'] ?? [];
+    $brand = $st['brand'] ?? [];
+    $nav = [];
+    foreach (($st['menu'] ?? []) as $m) {
+        if (!empty($m['name_text']) && !empty($m['name_link'])) {
+            $nav[] = ['type' => 'link', 'label' => $m['name_text'], 'href' => $m['name_link']];
+        }
+    }
+    $phones = [];
+    if (!empty($st['contact']['phone_number'])) {
+        $phones[] = ['label' => 'T. ' . $st['contact']['phone_number'], 'tel' => $st['contact']['phone_number']];
+    }
+    $clean = function ($v) { return ($v === '#' || $v === null) ? '' : $v; };
+    $sbtw_config = [
+        'brand' => [
+            'name'       => $st['name'] ?? $structure_name,
+            'logo'       => $brand['logo_link'] ?? $logo_link,
+            'logoFooter' => $brand['logo_link'] ?? $logo_link,
+            'bookingUrl' => $booking_page_url ?: ($st['website'] ?? '#'),
+        ],
+        'colors' => [
+            'headerRed'     => $brand['brand_primary'] ?? '',
+            'headerRedDeep' => '', 'rose' => '', 'headerText' => '', 'footerBg' => '', 'footerText' => '',
+        ],
+        'nav' => $nav,
+        'languages' => [
+            ['code' => 'EN', 'name' => 'English',  'href' => '#'],
+            ['code' => 'IT', 'name' => 'Italiano', 'href' => '#'],
+        ],
+        'langInlineCount' => 2,
+        'footer' => [
+            'addressTitle' => $st['name'] ?? '',
+            'addressHref'  => $addr['gmap_link'] ?? '#',
+            'addressLines' => array_values(array_filter([
+                $addr['address'] ?? '',
+                trim(($addr['zip_code'] ?? '') . ' ' . ($addr['city'] ?? '')),
+                $addr['country'] ?? '',
+            ])),
+            'contactsTitle' => 'Contacts',
+            'phones'        => $phones,
+            'email'         => $st['contact']['email'] ?? '',
+            'socialTitle'   => 'Stay in touch',
+            'whatsapp'      => $sup_wa ? ('https://wa.me/' . $sup_wa) : '',
+            'facebook'      => $clean($st['social']['facebook_link'] ?? ''),
+            'instagram'     => $clean($st['social']['instagram_link'] ?? ''),
+            'legal'         => '© ' . date('Y') . ' ' . ($st['name'] ?? ''),
+            'privacyLabel'  => 'Privacy Policy', 'privacyHref' => '#',
+            'poweredLabel'  => 'Powered by SyncBooking', 'poweredHref' => 'https://syncbooking.com',
+        ],
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
-<title><?php echo esc_html('Booking – ' . $structure_name); ?></title>
-<?php if (!empty($logo_link)) : ?><link rel="icon" href="<?php echo esc_url($logo_link); ?>" /><?php endif; ?>
+<title><?php echo esc_html('Booking – ' . $structure_disp); ?></title>
+<?php $fav = $st['brand']['logo_link'] ?? $logo_link; if (!empty($fav)) : ?><link rel="icon" href="<?php echo esc_url($fav); ?>" /><?php endif; ?>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
@@ -85,14 +179,14 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
     <form class="bk-bar" method="get" action="<?php echo esc_url($booking_page_url); ?>">
       <div class="bk-cell bk-has-ico">
         <label>Structure</label>
-        <select name="Structure"><option><?php echo esc_html($structure_name); ?></option></select>
+        <select name="Structure"><option><?php echo esc_html($structure_disp); ?></option></select>
         <svg class="bk-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7m0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>
       </div>
       <div class="bk-cell bk-has-ico bk-dates-cell">
         <label>Dates</label>
-        <button type="button" class="bk-dates-display" id="bkDatesBtn"><span id="bkDatesText">19/06/26 &#8594; 20/06/26</span></button>
-        <input type="hidden" name="syncbooking_arrive" id="bkArrive" value="19/06/26" />
-        <input type="hidden" name="syncbooking_depart" id="bkDepart" value="20/06/26" />
+        <button type="button" class="bk-dates-display" id="bkDatesBtn"><span id="bkDatesText">Select your dates</span></button>
+        <input type="hidden" name="syncbooking_arrive" id="bkArrive" value="<?php echo esc_attr($_GET['syncbooking_arrive'] ?? ''); ?>" />
+        <input type="hidden" name="syncbooking_depart" id="bkDepart" value="<?php echo esc_attr($_GET['syncbooking_depart'] ?? ''); ?>" />
         <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>
         <div class="bk-dates-pop" id="bkDatesPop" hidden>
           <div class="bk-cal-head">
@@ -109,12 +203,12 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
       </div>
       <div class="bk-cell bk-has-ico">
         <label>Number of <?php echo esc_html($need_str); ?></label>
-        <select name="house_number"><?php for ($i = 1; $i <= max(1, intval($total_rooms)); $i++) echo '<option>' . $i . '</option>'; ?></select>
+        <select name="house_number"><?php for ($i = 1; $i <= max(1, intval($total_rooms)); $i++) echo '<option' . (intval($_GET['house_number'] ?? 0) === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
         <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7M5 10v9h14v-9M10 19v-5h4v5"/></svg>
       </div>
       <div class="bk-cell bk-has-ico">
         <label>Guests</label>
-        <select name="Guests"><?php for ($i = 1; $i <= 10; $i++) echo '<option>' . $i . '</option>'; ?></select>
+        <select name="Guests"><?php for ($i = 1; $i <= 10; $i++) echo '<option' . (intval($_GET['Guests'] ?? 0) === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
         <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>
       </div>
       <div class="bk-cell bk-search-btn"><button type="submit">Search &#8594;</button></div>
@@ -128,7 +222,7 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
   <div class="sbtw-wrap">
     <div class="bk-gallery-grid">
       <?php foreach ($sb_gallery as $i => $img) : ?>
-      <a <?php echo $i === 0 ? 'data-lightbox-group ' : ''; ?>href="#"><img data-lightbox src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_name); ?>" /></a>
+      <a <?php echo $i === 0 ? 'data-lightbox-group ' : ''; ?>href="#"><img data-lightbox src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_disp); ?>" /></a>
       <?php endforeach; ?>
       <button class="bk-gallery-allbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All photos</button>
     </div>
@@ -141,31 +235,25 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
     <div class="bk-layout">
       <div class="bk-layout-main">
 
-    <!-- ===== SELECT ACCOMMODATION (stanze dal JSON) ===== -->
+    <!-- ===== SELECT ACCOMMODATION ===== -->
     <section class="bk-section">
           <h2 class="bk-h2">Select your accommodation</h2>
-          <?php if (!empty($sb_rooms)) : foreach ($sb_rooms as $room) :
-            $r_name  = $room['name']        ?? '';
-            $r_desc  = $room['description'] ?? '';
-            $r_img   = $room['image']       ?? '';
-            $r_stars = intval($room['stars'] ?? 5);
-            $r_ptot  = $room['price_total'] ?? '';
-            $r_pnig  = $room['price_night'] ?? '';
-            $r_note  = $room['pay_note']    ?? '';
-            $r_url   = $room['select_url']  ?? '#';
-            $r_svgs  = (isset($room['services_svg']) && is_array($room['services_svg'])) ? $room['services_svg'] : [];
+          <?php if (!empty($rooms)) : foreach ($rooms as $r) :
+            $r_svgs = array_slice($r['services'] ?? [], 0, 5);
+            $r_ptot = ($r['price']['total_formatted'] ?? '') . '€';
+            $r_pnig = number_format((float)($r['price']['per_night'] ?? 0), 2, ',', '.') . '€/night';
           ?>
           <div class="bk-room">
         <div class="bk-room-media">
-          <img data-lightbox src="<?php echo esc_url($r_img); ?>" alt="<?php echo esc_attr($r_name); ?>" />
+          <img data-lightbox src="<?php echo esc_url($r['first_photo'] ?? ''); ?>" alt="<?php echo esc_attr($r['title'] ?? ''); ?>" />
           <button class="bk-room-allphotos" type="button">All Photos</button>
         </div>
         <div class="bk-room-body">
-          <h3 style="font-size:24px;color:var(--ink);"><?php echo esc_html($r_name); ?></h3>
-          <div class="bk-stars"><?php for ($s = 0; $s < $r_stars; $s++) echo $sb_star; ?></div>
-          <p class="bk-room-desc"><?php echo esc_html($r_desc); ?></p>
+          <h3 style="font-size:24px;color:var(--ink);"><?php echo esc_html($r['title'] ?? ''); ?></h3>
+          <div class="bk-stars"><?php echo str_repeat($sb_star, 5); ?></div>
+          <p class="bk-room-desc"><?php echo nl2br(esc_html($r['description'] ?? '')); ?></p>
           <div class="bk-amen-row">
-            <?php foreach (array_slice($r_svgs, 0, 5) as $svg) echo wp_kses($svg, ['svg'=>['viewbox'=>1,'fill'=>1,'stroke'=>1,'stroke-width'=>1],'path'=>['d'=>1],'rect'=>['x'=>1,'y'=>1,'width'=>1,'height'=>1,'rx'=>1],'circle'=>['cx'=>1,'cy'=>1,'r'=>1]]); ?>
+            <?php foreach ($r_svgs as $sid) echo $svc_svg($sid); ?>
             <span class="bk-showall" data-modal="comfort">Show all Services</span>
           </div>
           <div class="bk-room-pay">
@@ -173,8 +261,8 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
               <div class="bk-pay-label"><span class="bk-radio"></span>Accommodation</div>
               <div class="bk-price"><b><?php echo esc_html($r_ptot); ?></b><small><?php echo esc_html($r_pnig); ?></small></div>
             </div>
-            <a class="bk-select-btn" href="<?php echo esc_url($r_url); ?>">Select offer</a>
-            <p class="bk-pay-note"><?php echo esc_html($r_note); ?></p>
+            <a class="bk-select-btn" href="#" data-room-id="<?php echo esc_attr($r['room_id'] ?? ''); ?>" data-price="<?php echo esc_attr($r['price']['total'] ?? ''); ?>">Select offer</a>
+            <p class="bk-pay-note"><?php echo esc_html($r['stay']['room_info'] ?? ''); ?></p>
           </div>
         </div>
           </div>
@@ -184,134 +272,127 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
     </section>
 
     <!-- ===== ALL ACCOMMODATION INCLUDE ===== -->
+    <?php if (!empty($inc['service_ids'])) : ?>
     <section class="bk-section">
-      <h2 class="bk-h2">All accommodation include</h2>
+      <h2 class="bk-h2"><?php echo esc_html($inc['title'] ?? 'All accommodation include'); ?></h2>
       <div class="bk-amen-grid">
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h18M3 12h18M6 16h5"/></svg><span>Air conditioning</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 11h18l-1 5a3 3 0 01-3 2H7a3 3 0 01-3-2z"/><circle cx="17" cy="6" r="2"/></svg><span>Baby bath</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="7" r="3"/><path d="M4 21v-2a5 5 0 015-5M15 11l5-5M20 6v4M20 6h-4"/></svg><span>Babysitter recommendations</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M8 14v-3M16 14v-3M6 6c0-1 1-2 2-2"/></svg><span>Baking sheet</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 0016 0M12 12V3M9 21h6"/></svg><span>Barbecue utensils</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12V6a2 2 0 014 0M3 12h18v2a5 5 0 01-5 5H8a5 5 0 01-5-5z"/></svg><span>Bath</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 0016 0M12 12V3M9 21h6"/></svg><span>BBQ grill</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 18l6-12 4 8M13 14l3-6 5 10"/></svg><span>Beach essentials</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 11h18"/></svg><span>Bed linen</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h8v11a3 3 0 01-6 0zM6 21h12"/></svg><span>Bidet</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7h4"/></svg><span>Bikes</span></div>
-        <div class="bk-amen-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3h8l-1 9H9zM10 12v6M14 12v6M8 21h8"/></svg><span>Blender</span></div>
+        <?php foreach (array_slice($inc['service_ids'], 0, intval($inc['max_items'] ?? 12)) as $sid) : ?>
+        <div class="bk-amen-item"><?php echo $svc_svg($sid); ?><span><?php echo esc_html($svc_ttl($sid)); ?></span></div>
+        <?php endforeach; ?>
       </div>
-      <button type="button" class="sbtw-btn sbtw-btn--ghost" data-modal="comfort" style="border-color:var(--header-red);color:var(--header-red);background:none;cursor:pointer;">All comfort of the accommodation</button>
+      <button type="button" class="sbtw-btn sbtw-btn--ghost" data-modal="comfort" style="border-color:var(--header-red);color:var(--header-red);background:none;cursor:pointer;"><?php echo esc_html($inc['button_label'] ?? 'All comfort of the accommodation'); ?></button>
     </section>
+    <?php endif; ?>
 
     <!-- ===== LOCATION & ARRIVAL ===== -->
+    <?php if (!empty($loc)) : $tr = $loc['transport'] ?? []; ?>
     <section class="bk-section">
-      <h2 class="bk-h2">Location &amp; Arrival</h2>
+      <h2 class="bk-h2"><?php echo esc_html($loc['title'] ?? 'Location & Arrival'); ?></h2>
       <div class="bk-loc">
         <div>
-          <iframe class="bk-map" src="<?php echo esc_url(!empty($gmap_link) ? $gmap_link : 'https://www.google.com/maps?q=40.9697989,17.1125656&z=15&hl=en&output=embed'); ?>" title="Map" loading="lazy"></iframe>
+          <?php echo wp_kses($loc['map_embed'] ?? '', ['iframe' => ['src'=>1,'width'=>1,'height'=>1,'style'=>1,'class'=>1,'allowfullscreen'=>1,'loading'=>1,'referrerpolicy'=>1,'title'=>1]]); ?>
           <div class="bk-addr">
-            <b><?php echo esc_html($structure_name); ?></b>
-            <p>Viale Orlando 1<br/>70014 Conversano<br/>Italy</p>
-            <a href="tel:+393382507545"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>+39 338 250 7545</a>
-            <a href="mailto:villarosasuites@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>villarosasuites@gmail.com</a>
+            <b><?php echo esc_html($loc['name'] ?? $structure_disp); ?></b>
+            <p><?php echo implode('<br/>', array_map('esc_html', $loc['address_lines'] ?? [])); ?></p>
+            <?php if (!empty($loc['phone_number'])) : ?><a href="tel:<?php echo esc_attr($loc['phone_number']); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg><?php echo esc_html($loc['phone_number']); ?></a><?php endif; ?>
+            <?php if (!empty($loc['email_to_show'])) : ?><a href="mailto:<?php echo esc_attr($loc['email_to_show']); ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><?php echo esc_html($loc['email_to_show']); ?></a><?php endif; ?>
           </div>
         </div>
         <div class="bk-dist">
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21V5a2 2 0 012-2h9a2 2 0 012 2v16M4 21h16M9 9h4M9 13h4"/></svg><div><b>Conversano (BA)</b><p>2 minutes by foot</p></div></div>
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16l-9-3V5a1.5 1.5 0 00-3 0v8l-6 2v2l6-1.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L12 19v-3.5l9 2z"/></svg><div><b>Bari Airport (BRI)</b><p>30 minutes by car</p></div></div>
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16l-9-3V5a1.5 1.5 0 00-3 0v8l-6 2v2l6-1.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L12 19v-3.5l9 2z"/></svg><div><b>Brindisi Salento Airport (BDS)</b><p>40 minutes by car</p></div></div>
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><div><b>How to reach us</b><p>We recommend reaching Bari or Brindisi airport and renting a car to reach us.</p></div></div>
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 16V8h4a2.5 2.5 0 010 5H9"/></svg><div><b>Parking</b><p>Free/paid public parking on the streets surrounding the resort.</p></div></div>
-          <div class="bk-dist-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17h12M4 17a2 2 0 01-2-2v-1a3 3 0 013-3l1.8-3.6A1.5 1.5 0 017 6.5h7a1.5 1.5 0 011.3.8L18 11h2a3 3 0 013 3v1a2 2 0 01-2 2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><div><b>Transfer</b><p>Transfer bookable on request.</p></div></div>
+          <?php
+          $train_svg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21V5a2 2 0 012-2h9a2 2 0 012 2v16M4 21h16M9 9h4M9 13h4"/></svg>';
+          $plane_svg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16l-9-3V5a1.5 1.5 0 00-3 0v8l-6 2v2l6-1.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L12 19v-3.5l9 2z"/></svg>';
+          $info_svg   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
+          $park_svg   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M9 16V8h4a2.5 2.5 0 010 5H9"/></svg>';
+          $car_svg    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17h12M4 17a2 2 0 01-2-2v-1a3 3 0 013-3l1.8-3.6A1.5 1.5 0 017 6.5h7a1.5 1.5 0 011.3.8L18 11h2a3 3 0 013 3v1a2 2 0 01-2 2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+          $dist_item = function ($svg, $b, $p) {
+              if ($b === '' && $p === '') return;
+              echo '<div class="bk-dist-item">' . $svg . '<div><b>' . esc_html($b) . '</b><p>' . esc_html($p) . '</p></div></div>';
+          };
+          foreach ([['first_train', $train_svg], ['first_airport', $plane_svg], ['second_airport', $plane_svg], ['third_airport', $plane_svg]] as $t) {
+              $node = $tr[$t[0]] ?? null;
+              if (is_array($node) && !empty($node['visible']) && !empty($node['name'])) $dist_item($t[1], $node['name'], $node['distance'] ?? '');
+          }
+          if (!empty($loc['how_to_reach_us'])) $dist_item($info_svg, 'How to reach us', $loc['how_to_reach_us']);
+          if (!empty($loc['parking']))         $dist_item($park_svg, 'Parking', $loc['parking']);
+          if (!empty($loc['transfer']))        $dist_item($car_svg, 'Transfer', $loc['transfer']);
+          ?>
         </div>
       </div>
     </section>
+    <?php endif; ?>
 
     <!-- ===== SURROUNDINGS / HOST ===== -->
+    <?php if (!empty($sur)) : ?>
     <section class="bk-section">
-      <h2 class="bk-h2">Surroundings</h2>
+      <h2 class="bk-h2"><?php echo esc_html($sur['title'] ?? 'Surroundings'); ?></h2>
       <div class="bk-host">
         <div class="bk-host-card">
-          <img src="<?php echo esc_url($sb_gallery[0] ?? ''); ?>" alt="Host" />
+          <?php if (!empty($sur['manager_photo'])) : ?><img src="<?php echo esc_url($sur['manager_photo']); ?>" alt="<?php echo esc_attr($sur['manager_name'] ?? 'Host'); ?>" /><?php endif; ?>
           <div>
-            <p><?php echo esc_html($structure_name); ?> is the ideal starting point for exploring the area.</p>
-            <div class="bk-host-name">Host</div>
+            <p><?php echo esc_html($sur['manager_tip'] ?? ''); ?></p>
+            <div class="bk-host-name"><?php echo esc_html($sur['manager_name'] ?? ''); ?></div>
             <div class="bk-host-sugg">
               <b>Suggestion</b>
-              <p style="color:var(--muted);font-size:14.5px;line-height:1.7;">Immerse yourself in the serene elegance of <?php echo esc_html($structure_name); ?>, where historic charm meets modern comfort.</p>
+              <p style="color:var(--muted);font-size:14.5px;line-height:1.7;"><?php echo esc_html($sur['manager_suggestion'] ?? ''); ?></p>
             </div>
           </div>
         </div>
+        <?php if (!empty($sur['nearby'])) : ?>
         <div class="bk-nearby">
           <b>Nearby</b>
-          <div class="bk-time"><span>City Center</span><span>1 minute by foot</span></div>
-          <div class="bk-time"><span>Restaurants</span><span>2 minutes by foot</span></div>
-          <div class="bk-time"><span>Bar</span><span>2 minutes by foot</span></div>
-          <div class="bk-time"><span>Parkings</span><span>2 minutes by foot</span></div>
-          <div class="bk-time"><span>Supermarket</span><span>5 minutes by car</span></div>
-          <div class="bk-time"><span>Castle / Museum</span><span>2 minutes by foot</span></div>
+          <?php foreach ($sur['nearby'] as $nb) : ?>
+          <div class="bk-time"><span><?php echo esc_html($nb['name'] ?? ''); ?></span><span><?php echo esc_html($nb['distance_raw'] ?? ($nb['distance'] ?? '')); ?></span></div>
+          <?php endforeach; ?>
         </div>
+        <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
 
     <!-- ===== GOOD TO KNOW ===== -->
+    <?php if (!empty($gtk)) : $ar = $gtk['arrival'] ?? []; $ru = $gtk['rules'] ?? []; ?>
     <section class="bk-section">
-      <h2 class="bk-h2">Good to know</h2>
-      <p class="bk-lead">Holidays mean time to relax. So, make them as comfortable as possible for you.</p>
+      <h2 class="bk-h2"><?php echo esc_html($gtk['title'] ?? 'Good to know'); ?></h2>
+      <?php if (!empty($gtk['intro'])) : ?><p class="bk-lead"><?php echo esc_html($gtk['intro']); ?></p><?php endif; ?>
       <div class="bk-gtk">
         <div>
           <div class="bk-inout">
-            <div><b>Check-in</b><p>After 14:15</p></div>
-            <div><b>Check-out</b><p>Until 10:00</p></div>
+            <div><b>Check-in</b><p><?php echo esc_html($gtk['checkin']['label'] ?? ''); ?></p></div>
+            <div><b>Check-out</b><p><?php echo esc_html($gtk['checkout']['label'] ?? ''); ?></p></div>
           </div>
-          <div class="bk-sub">At the arrival</div>
-          <p class="bk-txt">Check-ins are done in person. We kindly ask guests to inform us of their estimated arrival time at least 2 hours in advance, and again 30 minutes before arrival.</p>
-          <div class="bk-sub">Arrival outside opening hours</div>
-          <p class="bk-txt">There is always someone to welcome you. If you arrive when reception is closed, you can contact us on WhatsApp.</p>
+          <?php if (!empty($ar['reception_description'])) : ?><div class="bk-sub">At the arrival</div><p class="bk-txt"><?php echo esc_html($ar['reception_description']); ?></p><?php endif; ?>
+          <?php if (!empty($ar['checkin_outside_opening'])) : ?><div class="bk-sub">Arrival outside opening hours</div><p class="bk-txt"><?php echo esc_html($ar['checkin_outside_opening']); ?></p><?php endif; ?>
         </div>
         <div>
-          <div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="5" r="2.5"/><path d="M9 8v6h4a3 3 0 013 3v4M9 12a5 5 0 105 5"/></svg><div><b>Accessibility</b><p>Companion recommended.</p></div></div>
-          <div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M5 19C10 6 11 5 13 5v3l5 2.5v.5a3 3 0 01-3 3h-1.5v7"/></svg><div><b>Pets</b><p>Pets not welcome.</p></div></div>
-          <div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 16h14m0 0l5-5M2 16v4h14v-4M19 5l2 2"/></svg><div><b>Smoking</b><p>No smoking inside.</p></div></div>
-          <div class="bk-policy">
-            <b>Cancellation policy</b>
-            <p>Free cancellation up to 180 days before arrival.</p>
-          </div>
+          <?php if (!empty($ru['accessibility'])) : ?><div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="5" r="2.5"/><path d="M9 8v6h4a3 3 0 013 3v4M9 12a5 5 0 105 5"/></svg><div><b>Accessibility</b><p><?php echo esc_html($rule($ru['accessibility'])); ?></p></div></div><?php endif; ?>
+          <?php if (!empty($ru['pets'])) : ?><div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M5 19C10 6 11 5 13 5v3l5 2.5v.5a3 3 0 01-3 3h-1.5v7"/></svg><div><b>Pets</b><p><?php echo esc_html($rule($ru['pets'])); ?></p></div></div><?php endif; ?>
+          <?php if (!empty($ru['smoking'])) : ?><div class="bk-mini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 16h14m0 0l5-5M2 16v4h14v-4M19 5l2 2"/></svg><div><b>Smoking</b><p><?php echo esc_html($rule($ru['smoking'])); ?></p></div></div><?php endif; ?>
+          <?php if (!empty($ru['cancellation_policy'])) : ?><div class="bk-policy"><b>Cancellation policy</b><p><?php echo esc_html($rule($ru['cancellation_policy'])); ?></p></div><?php endif; ?>
         </div>
       </div>
     </section>
+    <?php endif; ?>
 
     <!-- ===== SERVICES & OFFERS ===== -->
+    <?php if (!empty($offers)) : ?>
     <section class="bk-section">
-      <h2 class="bk-h2">Services &amp; Offers</h2>
-      <p class="bk-lead">Special offers to make your stay even more comfortable.</p>
+      <h2 class="bk-h2"><?php echo esc_html($pd['services_offers']['title'] ?? 'Services & Offers'); ?></h2>
+      <?php if (!empty($pd['services_offers']['subtitle'])) : ?><p class="bk-lead"><?php echo esc_html($pd['services_offers']['subtitle']); ?></p><?php endif; ?>
       <div class="bk-offers">
+        <?php foreach ($offers as $of) : ?>
         <div class="bk-offer">
-          <img data-lightbox src="<?php echo esc_url($sb_gallery[1] ?? ($sb_gallery[0] ?? '')); ?>" alt="Chef in Villa" />
+          <?php if (!empty($of['image'])) : ?><img data-lightbox src="<?php echo esc_url($of['image']); ?>" alt="<?php echo esc_attr($of['title'] ?? ''); ?>" /><?php endif; ?>
           <div class="bk-offer-body">
-            <h3>Chef in Villa</h3>
-            <p>We bring authentic local flavors directly to your table with our private chef experience.</p>
-            <button type="button" class="bk-offer-link" data-modal="chef">Show details</button>
+            <h3><?php echo esc_html($of['title'] ?? ''); ?></h3>
+            <p><?php echo esc_html($of['text'] ?? ''); ?></p>
+            <button type="button" class="bk-offer-link" data-modal="offer<?php echo esc_attr($of['number'] ?? $of['key'] ?? ''); ?>">Show details</button>
           </div>
         </div>
-        <div class="bk-offer">
-          <img data-lightbox src="<?php echo esc_url($sb_gallery[2] ?? ($sb_gallery[0] ?? '')); ?>" alt="Boat Tour" />
-          <div class="bk-offer-body">
-            <h3>Boat Tour</h3>
-            <p>Immerse yourself in local tradition with a guided boat tour along the coast.</p>
-            <button type="button" class="bk-offer-link" data-modal="boat1">Show details</button>
-          </div>
-        </div>
-        <div class="bk-offer">
-          <img data-lightbox src="<?php echo esc_url($sb_gallery[3] ?? ($sb_gallery[0] ?? '')); ?>" alt="Boat Tour" />
-          <div class="bk-offer-body">
-            <h3>Boat Tour</h3>
-            <p>Enrich your stay with an unforgettable boat tour and its sea caves.</p>
-            <button type="button" class="bk-offer-link" data-modal="boat2">Show details</button>
-          </div>
-        </div>
+        <?php endforeach; ?>
       </div>
     </section>
+    <?php endif; ?>
 
       </div><!-- /bk-layout-main -->
 
@@ -319,18 +400,20 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
         <div class="bk-support">
           <span class="sbtw-overline">Customer Support</span>
           <div class="bk-support-mgr">
-            <div class="bk-support-ava">M</div>
-            <div><b>Manager</b><small><?php echo esc_html($structure_name); ?></small></div>
+            <div class="bk-support-ava"><?php echo esc_html(function_exists('mb_substr') ? mb_substr($structure_disp, 0, 1) : substr($structure_disp, 0, 1)); ?></div>
+            <div><b>Manager</b><small><?php echo esc_html($structure_disp); ?></small></div>
           </div>
           <p>"For any information regarding the booking, please contact the property directly at the phone number provided. You will receive an email after booking."</p>
           <div class="bk-support-contact">
-            <a class="bk-support-phone" href="tel:+3455277538">
+            <?php if (!empty($sup_phone)) : ?>
+            <a class="bk-support-phone" href="tel:<?php echo esc_attr($sup_phone); ?>">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>
-              +34 552 77538
+              <?php echo esc_html($sup_phone); ?>
             </a>
-            <a class="bk-support-wa" href="https://wa.me/3455277538" target="_blank" rel="noopener" aria-label="WhatsApp">
+            <a class="bk-support-wa" href="https://wa.me/<?php echo esc_attr($sup_wa); ?>" target="_blank" rel="noopener" aria-label="WhatsApp">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.97L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.13h-.01a8.2 8.2 0 01-4.18-1.15l-.3-.18-3.11.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.23 8.24-8.23 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 012.41 5.82c0 4.54-3.69 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.14.17-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43-.14 0-.31-.01-.47-.01-.16 0-.43.06-.65.31-.22.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.54.12.16 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.51.59.19 1.12.16 1.54.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>
             </a>
+            <?php endif; ?>
           </div>
         </div>
       </aside>
@@ -350,36 +433,16 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
 
 <script>
 (function(){
-  var MODALS = {
-    chef: {
-      sub:'Gastronomy', title:'Chef in Villa',
-      html:'<p>Savour the authentic flavours of the region without leaving the property. Our private chef designs a seasonal menu around local produce and cooks it for you in the comfort of your accommodation.</p>',
-      price:'On request', note:'per experience'
-    },
-    boat1: {
-      sub:'Experience', title:'Boat Tour',
-      html:'<p>Discover the coastline on a guided boat tour, with stops at hidden coves and sea caves, and time to swim in crystal-clear water.</p>',
-      price:'On request', note:'per group'
-    },
-    boat2: {
-      sub:'Experience', title:'Boat Tour',
-      html:'<p>Sail along the dramatic cliffs and explore the famous sea caves, with an optional sunset departure for a truly unforgettable evening.</p>',
-      price:'On request', note:'per group'
-    },
-    comfort: {
-      sub:'Accommodation', title:'All comfort of the accommodation',
-      html:'<p>Every accommodation is fully independent and equipped with all the comfort you need for a relaxing stay.</p>'
-    }
-  };
+  var MODALS = <?php echo wp_json_encode($modal_data); ?>;
   var root = document.getElementById('bk-modal');
   var content = root.querySelector('.bk-modal-content');
   function open(key){
     var m = MODALS[key]; if(!m) return;
     var html = '';
-    if(m.img) html += '<img class="bk-modal-img" src="'+m.img+'" alt="'+m.title+'" />';
+    if(m.img) html += '<img class="bk-modal-img" src="'+m.img+'" alt="'+(m.title||'')+'" />';
     html += '<div class="bk-modal-body">';
     if(m.sub) html += '<div class="bk-modal-sub">'+m.sub+'</div>';
-    html += '<h3>'+m.title+'</h3>'+m.html;
+    html += '<h3>'+(m.title||'')+'</h3>'+(m.html||'');
     if(m.price){
       html += '<div class="bk-modal-foot"><div class="bk-price"><b>'+m.price+'</b><small>'+(m.note||'')+'</small></div></div>';
     }
@@ -412,6 +475,11 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
   var today = new Date(); today.setHours(0,0,0,0);
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
   var startD = null, endD = null;
+  (function initFromInputs(){
+    function parse(v){ var p=(v||'').split('/'); if(p.length!==3) return null; var y=+p[2]; if(y<100)y+=2000; return new Date(y,(+p[1])-1,+p[0]); }
+    startD = parse(dArrive.value); endD = parse(dDepart.value);
+    if(startD&&endD){ dText.innerHTML = fmt(startD)+' → '+fmt(endD); view=new Date(startD.getFullYear(),startD.getMonth(),1); }
+  })();
   function iso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function fmt(d){ return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+String(d.getFullYear()).slice(2); }
   function same(a,b){ return a&&b&&a.getTime()===b.getTime(); }
@@ -462,6 +530,9 @@ $sb_star = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.
 })();
 </script>
 
-<?php if (!empty($sb_site_js)) : ?><script src="<?php echo esc_url($sb_site_js); ?>"></script><?php endif; ?>
+<?php if (!empty($sbtw_config)) : ?>
+<script>window.SBTW_CONFIG = <?php echo wp_json_encode($sbtw_config); ?>;</script>
+<?php endif; ?>
+<script src="<?php echo esc_url($sb_site_js); ?>"></script>
 </body>
 </html>
