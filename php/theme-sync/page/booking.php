@@ -38,8 +38,8 @@ if (!function_exists('syncbooking_booking_api')) {
                 'arrival'       => $arr,
                 'departure'     => $dep,
                 'accommodation' => $structure_id,
-                'houses'        => isset($_GET['house_number']) ? intval($_GET['house_number']) : 1,
-                'guests'        => isset($_GET['Guests']) ? intval($_GET['Guests']) : 2,
+                'houses'        => intval($_GET['syncbooking_houses'] ?? $_GET['house_number'] ?? 1),
+                'guests'        => intval($_GET['syncbooking_guests'] ?? $_GET['Guests'] ?? 1),
             ],
         ]);
         if (is_wp_error($resp)) return null;
@@ -170,6 +170,7 @@ if (!empty($st)) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="<?php echo esc_url($sb_site_css); ?>" />
+<link rel="stylesheet" href="<?php echo esc_url($sb_css_base . 'booking-bk.css'); ?>?v=<?php echo esc_attr(syncbooking_PLUGIN_VERSION); ?>" />
 </head>
 <body class="sbtw" data-page="booking">
 
@@ -203,12 +204,14 @@ if (!empty($st)) {
       </div>
       <div class="bk-cell bk-has-ico">
         <label>Number of <?php echo esc_html($need_str); ?></label>
-        <select name="house_number"><?php for ($i = 1; $i <= max(1, intval($total_rooms)); $i++) echo '<option' . (intval($_GET['house_number'] ?? 0) === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
+        <?php $sel_houses = intval($_GET['syncbooking_houses'] ?? $_GET['house_number'] ?? 0); ?>
+        <select name="house_number"><?php for ($i = 1; $i <= max(1, intval($total_rooms)); $i++) echo '<option' . ($sel_houses === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
         <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7M5 10v9h14v-9M10 19v-5h4v5"/></svg>
       </div>
       <div class="bk-cell bk-has-ico">
         <label>Guests</label>
-        <select name="Guests"><?php for ($i = 1; $i <= 10; $i++) echo '<option' . (intval($_GET['Guests'] ?? 0) === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
+        <?php $sel_guests = intval($_GET['syncbooking_guests'] ?? $_GET['Guests'] ?? 0); ?>
+        <select name="Guests"><?php for ($i = 1; $i <= 10; $i++) echo '<option' . ($sel_guests === $i ? ' selected' : '') . '>' . $i . '</option>'; ?></select>
         <svg class="bk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>
       </div>
       <div class="bk-cell bk-search-btn"><button type="submit">Search &#8594;</button></div>
