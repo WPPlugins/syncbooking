@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.39.0
+Stable tag: 1.40.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.40.0 =
+* Theme assets: the download section is now a sub-page of the SyncBooking menu (not a separate menu). More robust download (longer time limit, wp_remote_get fallback) and the real error message is shown when it fails.
 
 = 1.39.0 =
 * New "SyncBooking Tema" admin page that downloads the theme CSS/JS from the remote assets.zip into uploads/syncbooking-theme01/ (images skipped) and auto-refreshes it twice a day when the remote zip changes. The booking page now loads site.css from there (falls back to the bundled copy).

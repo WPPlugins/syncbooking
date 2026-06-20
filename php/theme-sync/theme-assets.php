@@ -61,9 +61,21 @@ class Syncbooking_Theme_Assets {
 
     public static function download($meta = null) {
         require_once ABSPATH . 'wp-admin/includes/file.php';
+        @set_time_limit(0);
+        @ini_set('memory_limit', '256M');
         if (!$meta) { $meta = self::remote_meta(); }
-        $tmp = download_url(self::URL, 300);
-        if (is_wp_error($tmp)) return $tmp;
+        $tmp = download_url(self::URL, 600);
+        if (is_wp_error($tmp)) {
+            // Fallback: scarica con wp_remote_get e scrivi su file temporaneo
+            $resp = wp_remote_get(self::URL, array('timeout' => 600, 'redirection' => 5));
+            if (is_wp_error($resp) || (int) wp_remote_retrieve_response_code($resp) !== 200) {
+                $msg = is_wp_error($tmp) ? $tmp->get_error_message() : 'download_url fallito';
+                if (is_wp_error($resp)) $msg .= ' / ' . $resp->get_error_message();
+                return new WP_Error('download', 'Download non riuscito: ' . $msg);
+            }
+            $tmp = wp_tempnam('syncbooking-theme01');
+            file_put_contents($tmp, wp_remote_retrieve_body($resp));
+        }
         $dir = self::base_dir();
         if (!is_dir($dir)) wp_mkdir_p($dir);
         $ok = self::extract_assets($tmp, $dir);
@@ -105,15 +117,21 @@ class Syncbooking_Theme_Assets {
 
     /* ================= admin ================= */
     public static function admin_menu() {
-        add_menu_page('SyncBooking Tema', 'SyncBooking Tema', 'manage_options', 'syncbooking-theme01',
-            array(__CLASS__, 'render_page'), 'dashicons-admin-appearance', 81);
+        // Sottopagina del menu SyncBooking (non un menu separato)
+        add_submenu_page('syncbooking-settings', 'Asset del tema', 'Asset del tema', 'manage_options',
+            'syncbooking-theme01', array(__CLASS__, 'render_page'));
     }
 
     public static function handle_download() {
         if (!current_user_can('manage_options')) wp_die('Permessi insufficienti.');
         check_admin_referer('syncbooking_theme01_download');
         $res = self::download();
-        wp_safe_redirect(admin_url('admin.php?page=syncbooking-theme01&dl=' . (is_wp_error($res) ? 'err' : 'ok')));
+        if (is_wp_error($res)) {
+            set_transient('syncbooking_theme01_err', $res->get_error_message(), 120);
+            wp_safe_redirect(admin_url('admin.php?page=syncbooking-theme01&dl=err'));
+        } else {
+            wp_safe_redirect(admin_url('admin.php?page=syncbooking-theme01&dl=ok'));
+        }
         exit;
     }
 
@@ -122,9 +140,13 @@ class Syncbooking_Theme_Assets {
         $url = wp_nonce_url(admin_url('admin-post.php?action=syncbooking_theme01_download'), 'syncbooking_theme01_download');
         echo '<div class="wrap"><h1>SyncBooking &mdash; Asset del tema</h1>';
         if (isset($_GET['dl'])) {
-            echo $_GET['dl'] === 'ok'
-                ? '<div class="notice notice-success is-dismissible"><p>Asset scaricati/aggiornati.</p></div>'
-                : '<div class="notice notice-error is-dismissible"><p>Download non riuscito. Riprova.</p></div>';
+            if ($_GET['dl'] === 'ok') {
+                echo '<div class="notice notice-success is-dismissible"><p>Asset scaricati/aggiornati.</p></div>';
+            } else {
+                $err = get_transient('syncbooking_theme01_err');
+                delete_transient('syncbooking_theme01_err');
+                echo '<div class="notice notice-error is-dismissible"><p>Download non riuscito.' . ($err ? ' <code>' . esc_html($err) . '</code>' : ' Riprova.') . '</p></div>';
+            }
         }
         echo '<p>I CSS/JS grafici vengono scaricati da <code>' . esc_html(self::URL) . '</code> e salvati in <code>uploads/' . esc_html(self::DIRNAME) . '/</code> (immagini escluse). Il controllo automatico gira 2 volte al giorno; qui puoi forzarlo.</p>';
         echo '<table class="widefat" style="max-width:720px"><tbody>';
