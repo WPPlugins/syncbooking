@@ -94,8 +94,8 @@ $sbtw_logo = !empty($logo_link)
             (heading, card stanze, sezioni info, sidebar supporto) iniettato in #description_box ===== -->
   <div class="bk-page">
     <div class="sbtw-wrap">
-      <div id="description_box" class="sbk-results">
-        <div class="sbk-results-empty">
+      <div id="description_box" class="bk-results">
+        <div class="bk-results-empty">
           <h3><?php echo esc_html(syncbooking_custom_translate('Select dates and guests')); ?></h3>
           <p><?php echo esc_html(syncbooking_custom_translate('To view available accommodations, please select your Check-In and Check-Out dates, the number of houses required and the number of guests, then click "Search".')); ?></p>
         </div>

@@ -126,6 +126,18 @@ body[data-page="booking"] header#hdr .sbtw-logo img{height:33px;}
 .bk-support-mgr small{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
 .bk-support p{color:var(--muted);font-size:14px;font-style:italic;line-height:1.7;}
 
+/* tab step (multi-casa) + stati risultati (dal backend api-search) */
+.bk-remote-tabs{margin-top:6px;}
+.bk-step-menu{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;border:0;}
+.bk-step-link{padding:10px 16px;border:1px solid var(--line);background:#fff;font-family:var(--sans);font-size:12px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:2px;cursor:default;}
+.bk-step-link.w--current{border-color:var(--header-red);}
+.bk-results-empty{border:1px solid var(--line);background:#fff;padding:30px 28px;}
+.bk-results-empty h3{font-family:var(--serif);font-size:21px;color:var(--ink);margin-bottom:8px;}
+.bk-results-empty p{color:var(--muted);font-size:14px;line-height:1.7;margin-top:6px;}
+/* icone amenities (dal backend) */
+.bk-amen-row .svg-icon-20px{display:inline-flex;width:22px;height:22px;}
+.bk-amen-row .svg-icon-20px svg{width:22px;height:22px;}
+
 @media(max-width:900px){
   .bk-bar{grid-template-columns:1fr;}
   .bk-cell{border-bottom:1px solid var(--line);border-right:0;padding:8px 16px;gap:3px;}
