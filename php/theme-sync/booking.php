@@ -21,7 +21,7 @@ $sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Ass
  *  Params: arrival/departure = timestamp UTC (mezzanotte), accommodation = id.
  * ==================================================================== */
 if (!function_exists('syncbooking_booking_api')) {
-    function syncbooking_booking_api($structure_id) {
+    function syncbooking_booking_api($structure_id, $lang = 'en') {
         $to_ts = function ($d) {
             $p = explode('/', trim((string)$d));
             if (count($p) !== 3) return 0;
@@ -37,6 +37,7 @@ if (!function_exists('syncbooking_booking_api')) {
                 'arrival'       => $arr,
                 'departure'     => $dep,
                 'accommodation' => $structure_id,
+                'lang'          => $lang,
                 'houses'        => intval($_GET['syncbooking_houses'] ?? $_GET['house_number'] ?? 1),
                 'guests'        => intval($_GET['syncbooking_guests'] ?? $_GET['Guests'] ?? 1),
             ],
@@ -46,7 +47,9 @@ if (!function_exists('syncbooking_booking_api')) {
         return is_array($j) ? $j : null;
     }
 }
-$api   = syncbooking_booking_api($structure_id);
+$sb_page_lang = get_post_meta(get_queried_object_id(), '_syncbooking_lang', true);
+if (!$sb_page_lang) { $sb_page_lang = 'en'; }
+$api   = syncbooking_booking_api($structure_id, $sb_page_lang);
 $st    = $api['structure']           ?? [];
 $pd    = $api['page_data']           ?? [];
 $av    = $api['availability']        ?? [];
@@ -113,6 +116,19 @@ $sup_wa    = preg_replace('/[^0-9]/', '', $sup_phone);
 
 /* ---- Config per site.js: header/footer/menu/footer dinamici dal JSON struttura.
         site.js legge window.SBTW_CONFIG PRIMA di costruire la chrome. ---- */
+/* Lingue per il selettore nell'header (lingua corrente per prima) */
+$sb_langs_cfg = array();
+if (function_exists('syncbooking_enabled_languages')) {
+    $sb_names   = syncbooking_supported_languages();
+    $sb_ordered = array_merge(array($sb_page_lang), array_values(array_diff(syncbooking_enabled_languages(), array($sb_page_lang))));
+    foreach ($sb_ordered as $lc) {
+        if (!isset($sb_names[$lc])) continue;
+        $u = syncbooking_language_page_url($lc);
+        $sb_langs_cfg[] = array('code' => strtoupper($lc), 'name' => $sb_names[$lc], 'href' => $u ?: '#');
+    }
+}
+if (empty($sb_langs_cfg)) { $sb_langs_cfg = array(array('code' => 'EN', 'name' => 'English', 'href' => '#')); }
+
 $sbtw_config = null;
 if (!empty($st)) {
     $addr  = $st['address'] ?? [];
@@ -139,10 +155,7 @@ if (!empty($st)) {
            scelta in admin (Site Colors). Vuoto = default del modello tema. */
         'colors' => syncbooking_color_palette(),
         'nav' => $nav,
-        'languages' => [
-            ['code' => 'EN', 'name' => 'English',  'href' => '#'],
-            ['code' => 'IT', 'name' => 'Italiano', 'href' => '#'],
-        ],
+        'languages' => $sb_langs_cfg,
         'langInlineCount' => 2,
         'footer' => [
             'addressTitle' => $st['name'] ?? '',

@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.53.0
+Stable tag: 1.54.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.54.0 =
+* Multi-language booking page: a new admin "Booking page Languages" card lets you enable EN (base) + IT and optionally FR/DE/ES. For each enabled language the plugin creates a dedicated booking page (search-and-book-xx) and shows a language switcher in the header; each page requests its content from the API with the matching lang parameter.
 
 = 1.53.0 =
 * Site Colors: removed the duplicate read-only colour card; the picker is now a single card and adds a "Custom Model" where you can choose every colour yourself. Admin: the "Theme Assets" page is now in English (with the IT toggle), continuing the English-first admin.

@@ -399,6 +399,40 @@ if ( $new_status !== $old_status ) {
                 </div>
             </div>
 
+            <!-- 🟢 Card: Booking page Languages -->
+            <div class="syncbooking-card jetpack-style">
+                <h3><?php echo ($lang === 'it') ? 'Lingue della pagina Booking' : 'Booking page Languages'; ?></h3>
+                <p><?php echo ($lang === 'it')
+                    ? 'Scegli in quante lingue rendere disponibile la pagina di prenotazione. Per ogni lingua viene creata una pagina dedicata e un selettore lingua nell\'header.'
+                    : 'Choose how many languages the booking page is available in. A dedicated page and a header language switcher are created for each.'; ?></p>
+                <?php
+                $sb_supported = function_exists('syncbooking_supported_languages') ? syncbooking_supported_languages() : array('en' => 'English');
+                $sb_enabled   = function_exists('syncbooking_enabled_languages') ? syncbooking_enabled_languages() : array('en', 'it');
+                foreach ($sb_supported as $code => $name) :
+                    $checked = in_array($code, $sb_enabled, true);
+                    $is_en   = ($code === 'en');
+                ?>
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:4px 18px 4px 0;">
+                    <input type="checkbox" class="sbk-lang-cb" value="<?php echo esc_attr($code); ?>" <?php checked($checked); ?> <?php disabled($is_en); ?>>
+                    <b><?php echo esc_html(strtoupper($code)); ?></b> &ndash; <?php echo esc_html($name); ?><?php echo $is_en ? ' (base)' : ''; ?>
+                </label>
+                <?php endforeach; ?>
+                <p style="margin-top:12px;">
+                    <button type="button" class="button button-primary" onclick="sbkSaveLangs()"><?php echo ($lang === 'it') ? 'Salva lingue e crea pagine' : 'Save languages & create pages'; ?></button>
+                </p>
+                <script>
+                function sbkSaveLangs(){
+                    var f=document.createElement('form'); f.method='post'; f.action='<?php echo esc_url(admin_url('admin-post.php')); ?>';
+                    function add(n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
+                    add('action','syncbooking_save_languages');
+                    add('_wpnonce','<?php echo esc_attr(wp_create_nonce('syncbooking_languages')); ?>');
+                    add('langs[]','en');
+                    document.querySelectorAll('.sbk-lang-cb:checked').forEach(function(c){ if(c.value!=='en') add('langs[]', c.value); });
+                    document.body.appendChild(f); f.submit();
+                }
+                </script>
+            </div>
+
             <?php syncbooking_render_page_selection(); ?>
 
             <?php syncbooking_fetch_and_save_website_data(); ?>

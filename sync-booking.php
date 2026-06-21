@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.53.0
+Version: 1.54.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.53.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.54.0" );
 
 global $syncbooking_structure_data;
 
@@ -181,6 +181,73 @@ function syncbooking_save_custom_colors() {
     }
     update_option( 'syncbooking_color_custom', $custom );
     update_option( 'syncbooking_color_model', 'custom' );
+    wp_safe_redirect( admin_url( 'admin.php?page=syncbooking-settings' ) );
+    exit;
+}
+
+/* ============================================================
+ *  LINGUE DELLA PAGINA BOOKING
+ *  EN sempre attiva; IT di default; FR/DE/ES opzionali.
+ *  Per ogni lingua selezionata viene creata una pagina
+ *  "search-and-book-{lang}" (template booking + meta _syncbooking_lang).
+ * ============================================================ */
+if ( ! function_exists( 'syncbooking_supported_languages' ) ) {
+    function syncbooking_supported_languages() {
+        return array( 'en' => 'English', 'it' => 'Italiano', 'fr' => 'Français', 'de' => 'Deutsch', 'es' => 'Español' );
+    }
+}
+if ( ! function_exists( 'syncbooking_enabled_languages' ) ) {
+    function syncbooking_enabled_languages() {
+        $l = get_option( 'syncbooking_languages', array( 'en', 'it' ) );
+        if ( ! is_array( $l ) || empty( $l ) ) { $l = array( 'en' ); }
+        if ( ! in_array( 'en', $l, true ) ) { array_unshift( $l, 'en' ); }
+        return array_values( array_intersect( array_keys( syncbooking_supported_languages() ), $l ) );
+    }
+}
+if ( ! function_exists( 'syncbooking_language_page_url' ) ) {
+    function syncbooking_language_page_url( $lang ) {
+        if ( $lang === 'en' ) {
+            $p = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'meta_key' => '_wp_page_template', 'meta_value' => 'syncbooking-template.php', 'posts_per_page' => 1, 'fields' => 'ids', 'meta_query' => array( array( 'key' => '_syncbooking_lang', 'compare' => 'NOT EXISTS' ) ) ) );
+            if ( empty( $p ) ) {
+                $p = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'meta_key' => '_wp_page_template', 'meta_value' => 'syncbooking-template.php', 'posts_per_page' => 1, 'fields' => 'ids' ) );
+            }
+            return ! empty( $p ) ? get_permalink( $p[0] ) : '';
+        }
+        $p = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'meta_key' => '_syncbooking_lang', 'meta_value' => $lang, 'posts_per_page' => 1, 'fields' => 'ids' ) );
+        return ! empty( $p ) ? get_permalink( $p[0] ) : '';
+    }
+}
+if ( ! function_exists( 'syncbooking_create_language_pages' ) ) {
+    function syncbooking_create_language_pages( $langs ) {
+        $base = get_posts( array( 'post_type' => 'page', 'post_status' => 'publish', 'meta_key' => '_wp_page_template', 'meta_value' => 'syncbooking-template.php', 'posts_per_page' => 1, 'fields' => 'ids' ) );
+        $base_slug = ! empty( $base ) ? get_post_field( 'post_name', $base[0] ) : 'search-and-book';
+        foreach ( $langs as $lang ) {
+            if ( $lang === 'en' ) { continue; }
+            $ex = get_posts( array( 'post_type' => 'page', 'post_status' => array( 'publish', 'draft' ), 'meta_key' => '_syncbooking_lang', 'meta_value' => $lang, 'posts_per_page' => 1, 'fields' => 'ids' ) );
+            if ( ! empty( $ex ) ) { continue; }
+            $page_id = wp_insert_post( array(
+                'post_title'  => 'Search and Book (' . strtoupper( $lang ) . ')',
+                'post_name'   => $base_slug . '-' . $lang,
+                'post_status' => 'publish',
+                'post_type'   => 'page',
+            ) );
+            if ( $page_id && ! is_wp_error( $page_id ) ) {
+                update_post_meta( $page_id, '_wp_page_template', 'syncbooking-template.php' );
+                update_post_meta( $page_id, '_syncbooking_lang', $lang );
+            }
+        }
+    }
+}
+add_action( 'admin_post_syncbooking_save_languages', 'syncbooking_save_languages' );
+function syncbooking_save_languages() {
+    if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'syncbooking_languages' ) ) {
+        wp_die( 'Not allowed' );
+    }
+    $sel = ( isset( $_POST['langs'] ) && is_array( $_POST['langs'] ) ) ? array_map( 'sanitize_text_field', wp_unslash( $_POST['langs'] ) ) : array();
+    $sel = array_values( array_intersect( array_keys( syncbooking_supported_languages() ), $sel ) );
+    if ( ! in_array( 'en', $sel, true ) ) { array_unshift( $sel, 'en' ); }
+    update_option( 'syncbooking_languages', $sel );
+    syncbooking_create_language_pages( $sel );
     wp_safe_redirect( admin_url( 'admin.php?page=syncbooking-settings' ) );
     exit;
 }
