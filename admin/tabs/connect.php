@@ -369,6 +369,34 @@ if ( $new_status !== $old_status ) {
                     <?php if ($active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
                 </a>
                 <?php endforeach; ?>
+
+                <?php // --- Custom model ---
+                $sb_custom = get_option('syncbooking_color_custom', array());
+                $cf = array('primary' => 'Primary', 'primaryDeep' => 'Primary deep', 'primarySoft' => 'Primary soft', 'rose' => ($lang==='it'?'Rosa / Accento':'Rose / Accent'));
+                ?>
+                <div style="border:2px solid <?php echo $sb_cm === 'custom' ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;padding:12px 14px;max-width:440px;margin-top:4px;">
+                    <b><?php echo ($lang==='it'?'Modello Personalizzato':'Custom Model'); ?></b>
+                    <?php if ($sb_cm === 'custom') : ?><span style="color:#2271b1;font-weight:600;margin-left:8px;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
+                    <div id="sbk-custom-colors" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;">
+                        <?php foreach ($cf as $k => $label) : $val = isset($sb_custom[$k]) ? $sb_custom[$k] : ''; ?>
+                        <label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;">
+                            <span><?php echo esc_html($label); ?></span>
+                            <input type="color" data-k="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($val ?: '#8a463f'); ?>" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="button button-primary" style="margin-top:12px;" onclick="sbkSaveCustom()"><?php echo ($lang==='it'?'Salva colori personalizzati':'Save custom colors'); ?></button>
+                    <script>
+                    function sbkSaveCustom(){
+                        var f=document.createElement('form'); f.method='post'; f.action='<?php echo esc_url(admin_url('admin-post.php')); ?>';
+                        function add(n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
+                        add('action','syncbooking_save_custom_colors');
+                        add('_wpnonce','<?php echo esc_attr(wp_create_nonce('syncbooking_custom_colors')); ?>');
+                        document.querySelectorAll('#sbk-custom-colors input[type=color]').forEach(function(c){ add('c['+c.getAttribute('data-k')+']', c.value); });
+                        document.body.appendChild(f); f.submit();
+                    }
+                    </script>
+                </div>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>

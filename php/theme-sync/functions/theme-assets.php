@@ -118,7 +118,8 @@ class Syncbooking_Theme_Assets {
     /* ================= admin ================= */
     public static function admin_menu() {
         // Sottopagina del menu SyncBooking (non un menu separato)
-        add_submenu_page('syncbooking-settings', 'Asset del tema', 'Asset del tema', 'manage_options',
+        $label = ( get_option('syncbooking_admin_lang', 'en') === 'it' ) ? 'Asset del tema' : 'Theme Assets';
+        add_submenu_page('syncbooking-settings', $label, $label, 'manage_options',
             'syncbooking-theme01', array(__CLASS__, 'render_page'));
     }
 
@@ -138,25 +139,30 @@ class Syncbooking_Theme_Assets {
     public static function render_page() {
         $opt = get_option(self::OPT, array());
         $url = wp_nonce_url(admin_url('admin-post.php?action=syncbooking_theme01_download'), 'syncbooking_theme01_download');
-        echo '<div class="wrap"><h1>SyncBooking &mdash; Asset del tema</h1>';
+        $it = ( get_option('syncbooking_admin_lang', 'en') === 'it' );
+        $T = function ($en, $ita) use ($it) { return $it ? $ita : $en; };
+        echo '<div class="wrap"><h1>SyncBooking &mdash; ' . esc_html($T('Theme Assets', 'Asset del tema')) . '</h1>';
         if (isset($_GET['dl'])) {
             if ($_GET['dl'] === 'ok') {
-                echo '<div class="notice notice-success is-dismissible"><p>Asset scaricati/aggiornati.</p></div>';
+                echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($T('Assets downloaded/updated.', 'Asset scaricati/aggiornati.')) . '</p></div>';
             } else {
                 $err = get_transient('syncbooking_theme01_err');
                 delete_transient('syncbooking_theme01_err');
-                echo '<div class="notice notice-error is-dismissible"><p>Download non riuscito.' . ($err ? ' <code>' . esc_html($err) . '</code>' : ' Riprova.') . '</p></div>';
+                echo '<div class="notice notice-error is-dismissible"><p>' . esc_html($T('Download failed.', 'Download non riuscito.')) . ($err ? ' <code>' . esc_html($err) . '</code>' : ' ' . esc_html($T('Please try again.', 'Riprova.'))) . '</p></div>';
             }
         }
-        echo '<p>I CSS/JS grafici vengono scaricati da <code>' . esc_html(self::URL) . '</code> e salvati in <code>uploads/' . esc_html(self::DIRNAME) . '/</code> (immagini escluse). Il controllo automatico gira 2 volte al giorno; qui puoi forzarlo.</p>';
+        echo '<p>' . sprintf(
+            esc_html($T('Graphic CSS/JS are downloaded from %1$s and saved to %2$s (images excluded). The automatic check runs twice a day; you can force it here.', 'I CSS/JS grafici vengono scaricati da %1$s e salvati in %2$s (immagini escluse). Il controllo automatico gira 2 volte al giorno; qui puoi forzarlo.')),
+            '<code>' . esc_html(self::URL) . '</code>', '<code>uploads/' . esc_html(self::DIRNAME) . '/</code>'
+        ) . '</p>';
         echo '<table class="widefat" style="max-width:720px"><tbody>';
-        echo '<tr><td style="width:200px"><strong>Stato</strong></td><td>' . (!empty($opt['ready']) ? '&#9989; pronti' : '&#9888; non ancora scaricati') . '</td></tr>';
-        echo '<tr><td><strong>Ultimo download</strong></td><td>' . (!empty($opt['time']) ? esc_html(date_i18n('d/m/Y H:i', $opt['time'])) : '&mdash;') . '</td></tr>';
-        echo '<tr><td><strong>Dimensione zip</strong></td><td>' . (!empty($opt['size']) ? esc_html(size_format((int) $opt['size'])) : '&mdash;') . '</td></tr>';
-        echo '<tr><td><strong>Last-Modified remoto</strong></td><td>' . (!empty($opt['modified']) ? esc_html($opt['modified']) : '&mdash;') . '</td></tr>';
-        echo '<tr><td><strong>site.css</strong></td><td>' . (self::asset_url('assets/site.css') ? '<a href="' . esc_url(self::asset_url('assets/site.css')) . '" target="_blank" rel="noopener">disponibile</a>' : '&mdash;') . '</td></tr>';
+        echo '<tr><td style="width:200px"><strong>' . esc_html($T('Status', 'Stato')) . '</strong></td><td>' . (!empty($opt['ready']) ? '&#9989; ' . esc_html($T('ready', 'pronti')) : '&#9888; ' . esc_html($T('not downloaded yet', 'non ancora scaricati'))) . '</td></tr>';
+        echo '<tr><td><strong>' . esc_html($T('Last download', 'Ultimo download')) . '</strong></td><td>' . (!empty($opt['time']) ? esc_html(date_i18n('d/m/Y H:i', $opt['time'])) : '&mdash;') . '</td></tr>';
+        echo '<tr><td><strong>' . esc_html($T('Zip size', 'Dimensione zip')) . '</strong></td><td>' . (!empty($opt['size']) ? esc_html(size_format((int) $opt['size'])) : '&mdash;') . '</td></tr>';
+        echo '<tr><td><strong>' . esc_html($T('Remote Last-Modified', 'Last-Modified remoto')) . '</strong></td><td>' . (!empty($opt['modified']) ? esc_html($opt['modified']) : '&mdash;') . '</td></tr>';
+        echo '<tr><td><strong>site.css</strong></td><td>' . (self::asset_url('assets/site.css') ? '<a href="' . esc_url(self::asset_url('assets/site.css')) . '" target="_blank" rel="noopener">' . esc_html($T('available', 'disponibile')) . '</a>' : '&mdash;') . '</td></tr>';
         echo '</tbody></table>';
-        echo '<p style="margin-top:16px"><a href="' . esc_url($url) . '" class="button button-primary">Scarica / aggiorna ora</a></p>';
+        echo '<p style="margin-top:16px"><a href="' . esc_url($url) . '" class="button button-primary">' . esc_html($T('Download / update now', 'Scarica / aggiorna ora')) . '</a></p>';
         echo '</div>';
     }
 }

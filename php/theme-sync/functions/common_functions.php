@@ -113,6 +113,11 @@ if ( ! function_exists( 'syncbooking_color_palettes' ) ) {
 if ( ! function_exists( 'syncbooking_color_palette' ) ) {
     function syncbooking_color_palette() {
         $model = get_option( 'syncbooking_color_model', 'theme01' );
+        if ( $model === 'custom' ) {
+            $c = get_option( 'syncbooking_color_custom', array() );
+            if ( is_array( $c ) && ! empty( $c['primary'] ) ) { return $c; }
+            $model = 'theme01';
+        }
         $p = syncbooking_color_palettes();
         $c = $p[ $model ] ?? $p['theme01'];
         unset( $c['label'] );

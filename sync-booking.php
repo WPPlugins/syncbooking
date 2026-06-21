@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.52.0
+Version: 1.53.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.52.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.53.0" );
 
 global $syncbooking_structure_data;
 
@@ -165,6 +165,26 @@ function syncbooking_plugin_action_links( $links ) {
     $links[] = '<a href="' . esc_url( $url ) . '" style="font-weight:600;color:#2271b1;">' . esc_html( $label ) . '</a>';
     return $links;
 }
+/**
+ * Salvataggio del modello colori "Custom" (l'utente sceglie tutti i colori).
+ */
+add_action( 'admin_post_syncbooking_save_custom_colors', 'syncbooking_save_custom_colors' );
+function syncbooking_save_custom_colors() {
+    if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'syncbooking_custom_colors' ) ) {
+        wp_die( 'Not allowed' );
+    }
+    $keys = array( 'primary', 'primaryDeep', 'primarySoft', 'rose', 'gold', 'pageBg', 'surface', 'ink', 'muted', 'line' );
+    $custom = array();
+    foreach ( $keys as $k ) {
+        $v = isset( $_POST['c'][ $k ] ) ? sanitize_hex_color( wp_unslash( $_POST['c'][ $k ] ) ) : '';
+        if ( $v ) { $custom[ $k ] = $v; }
+    }
+    update_option( 'syncbooking_color_custom', $custom );
+    update_option( 'syncbooking_color_model', 'custom' );
+    wp_safe_redirect( admin_url( 'admin.php?page=syncbooking-settings' ) );
+    exit;
+}
+
 add_action( 'admin_post_syncbooking_check_update', 'syncbooking_do_check_update' );
 function syncbooking_do_check_update() {
     if ( ! current_user_can( 'update_plugins' ) || ! check_admin_referer( 'syncbooking_check_update' ) ) {
@@ -633,39 +653,7 @@ function syncbooking_render_page_selection() {
     echo '</div>';
     echo '<script>function sbkBarToggle(v){document.querySelectorAll(".sbk-bar-cb").forEach(function(c){c.checked=v;});}</script>';
     echo '</div>';
-     // ---------------------- Site Colors Card ----------------------
-    $website_data = get_option('syncbooking_website_data');
-
-    $brand_primary          = sanitize_hex_color($website_data['brand_primary'] ?? '#ffffff');
-    $brand_secondary        = sanitize_hex_color($website_data['brand_secondary'] ?? '#ffffff');
-    $menu_link_color        = sanitize_hex_color($website_data['menu_link_color'] ?? '#ffffff');
-    $menu_hoverlink_color   = sanitize_hex_color($website_data['menu_hoverlink_color'] ?? '#ffffff');
-    $menu_button_link_color = sanitize_hex_color($website_data['menu_button_link_color'] ?? '#ffffff');
-
-    $color_fields = [
-        'Primary Color'        => $brand_primary,
-        'Secondary Color'      => $brand_secondary,
-        'Menu Link Color'      => $menu_link_color,
-        'Menu Hover Link Color'=> $menu_hoverlink_color,
-        'Button Link Color'    => $menu_button_link_color,
-    ];
- 
-     echo '<div class="syncbooking-card jetpack-style">';
-     echo '<h3>Site Colors</h3>';
- 
-     echo '<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-top: 10px;">';
-     foreach ($color_fields as $label => $hex) {
-         echo '<div style="display: flex; align-items: center; gap: 10px;">';
-         echo '<div style="width: 40px; height: 40px; background-color: ' . esc_attr($hex) . '; border: 1px solid #ccc; border-radius: 6px;"></div>';
-         echo '<div><strong>' . esc_html($label) . '</strong><br /><code>' . esc_html($hex) . '</code></div>';
-         echo '</div>';
-     }
-     echo '</div>';
- 
-     echo '<p style="margin-top: 15px;">';
-     echo '🎨 The colors above represent your current site style. You can easily change them from the <strong>Website</strong> page in SyncBooking.';
-     echo '</p>';
-     echo '</div>';
+    // (Vecchia card "Site Colors" rimossa: i colori ora si scelgono dal picker "Site Colors" sopra.)
 
     // Fallback automatico alla homepage se nulla è selezionato
     if (empty($selected)) {
