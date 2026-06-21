@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.49.0
+Stable tag: 1.49.1
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.49.1 =
+* Republish of 1.49.0 with the complete file set (a transient packaging issue could leave the booking template file missing, resulting in a blank booking page). No functional changes versus 1.49.0.
 
 = 1.49.0 =
 * Booking page search is now instant (AJAX): selecting dates/guests and clicking Search updates the accommodation list in place from the API, without reloading the whole page, and keeps the URL shareable (falls back to a normal reload if JavaScript or the request fails). Tidied the plugin folder to a flat layout (booking.php, manage.php, functions/, js/, css/).
