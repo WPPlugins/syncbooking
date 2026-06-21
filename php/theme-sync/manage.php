@@ -26,7 +26,7 @@ $sbtw_config = [
     'brand' => ['name' => $structure_name, 'logo' => $logo_link, 'logoFooter' => $logo_link, 'bookingUrl' => $booking_page_url ?: '#'],
     'colors' => syncbooking_color_palette(),
     'nav' => $nav,
-    'languages' => [['code' => 'EN', 'name' => 'English', 'href' => '#'], ['code' => 'IT', 'name' => 'Italiano', 'href' => '#']],
+    'languages' => [['code' => 'EN', 'name' => 'English', 'href' => '#']],
     'langInlineCount' => 2,
     'footer' => [
         'addressTitle' => $structure_name,
@@ -53,6 +53,7 @@ $api_retrivedata = $structure_data['api_retrivedata'] ?? '';
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="<?php echo esc_url($sb_site_css); ?>" />
 <link rel="stylesheet" href="<?php echo esc_url($sb_css_base . 'booking-bk.css'); ?>?v=<?php echo esc_attr(syncbooking_PLUGIN_VERSION); ?>" />
+<?php $sb_color_css = function_exists('syncbooking_color_css') ? syncbooking_color_css() : ''; if ($sb_color_css) { echo '<style id="sbk-colors">' . $sb_color_css . '</style>'; } ?>
 <style>
 .sbk-mng{max-width:640px;margin:0 auto;padding:130px 20px 80px;}
 .sbk-mng-card{background:#fff;border:1px solid var(--line);box-shadow:0 24px 60px -34px rgba(45,24,22,.45);padding:clamp(28px,4vw,48px);}

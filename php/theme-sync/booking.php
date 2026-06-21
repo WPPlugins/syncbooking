@@ -116,18 +116,8 @@ $sup_wa    = preg_replace('/[^0-9]/', '', $sup_phone);
 
 /* ---- Config per site.js: header/footer/menu/footer dinamici dal JSON struttura.
         site.js legge window.SBTW_CONFIG PRIMA di costruire la chrome. ---- */
-/* Lingue per il selettore nell'header (lingua corrente per prima) */
-$sb_langs_cfg = array();
-if (function_exists('syncbooking_enabled_languages')) {
-    $sb_names   = syncbooking_supported_languages();
-    $sb_ordered = array_merge(array($sb_page_lang), array_values(array_diff(syncbooking_enabled_languages(), array($sb_page_lang))));
-    foreach ($sb_ordered as $lc) {
-        if (!isset($sb_names[$lc])) continue;
-        $u = syncbooking_language_page_url($lc);
-        $sb_langs_cfg[] = array('code' => strtoupper($lc), 'name' => $sb_names[$lc], 'href' => $u ?: '#');
-    }
-}
-if (empty($sb_langs_cfg)) { $sb_langs_cfg = array(array('code' => 'EN', 'name' => 'English', 'href' => '#')); }
+/* Solo EN per ora (multilingua disattivata su richiesta) */
+$sb_langs_cfg = array( array('code' => 'EN', 'name' => 'English', 'href' => '#') );
 
 $sbtw_config = null;
 if (!empty($st)) {
@@ -191,6 +181,9 @@ if (!empty($st)) {
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="<?php echo esc_url($sb_site_css); ?>" />
 <link rel="stylesheet" href="<?php echo esc_url($sb_css_base . 'booking-bk.css'); ?>?v=<?php echo esc_attr(syncbooking_PLUGIN_VERSION); ?>" />
+<?php $sb_color_css = function_exists('syncbooking_color_css') ? syncbooking_color_css() : ''; if ($sb_color_css) : ?>
+<style id="sbk-colors"><?php echo $sb_color_css; ?></style>
+<?php endif; ?>
 </head>
 <body class="sbtw" data-page="booking">
 

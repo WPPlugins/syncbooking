@@ -372,16 +372,27 @@ if ( $new_status !== $old_status ) {
 
                 <?php // --- Custom model ---
                 $sb_custom = get_option('syncbooking_color_custom', array());
-                $cf = array('primary' => 'Primary', 'primaryDeep' => 'Primary deep', 'primarySoft' => 'Primary soft', 'rose' => ($lang==='it'?'Rosa / Accento':'Rose / Accent'));
+                $cf = array(
+                    'pageBg'      => array('en' => 'Page background', 'it' => 'Sfondo pagina',       'hint' => ($lang==='it'?'Sfondo base di ogni pagina':'Base background behind every page'),   'def' => '#f4efe5'),
+                    'surface'     => array('en' => 'Surface / cards', 'it' => 'Superfici / card',     'hint' => ($lang==='it'?'Card, pannelli, sezioni':'Cards, panels and raised sections'),     'def' => '#faf6ee'),
+                    'ink'         => array('en' => 'Text & headings', 'it' => 'Testo e titoli',       'hint' => ($lang==='it'?'Testo e titoli':'Primary text and headings'),                       'def' => '#2b2723'),
+                    'muted'       => array('en' => 'Secondary text',  'it' => 'Testo secondario',     'hint' => ($lang==='it'?'Testo attenuato':'Muted / helper text'),                            'def' => '#7d7468'),
+                    'line'        => array('en' => 'Borders & lines', 'it' => 'Bordi e linee',        'hint' => ($lang==='it'?'Divisori e bordi':'Dividers and field borders'),                     'def' => '#e3dbcf'),
+                    'primary'     => array('en' => 'Primary accent',  'it' => 'Accento primario',     'hint' => ($lang==='it'?'Bottoni, link, header':'Buttons, links, header bar, active nav'),   'def' => '#a98c5b'),
+                    'primaryDeep' => array('en' => 'Primary — deep',  'it' => 'Primario — scuro',     'hint' => ($lang==='it'?'Hover, dropdown, drawer':'Hover, dropdowns and the mobile drawer'),'def' => '#8a7349'),
+                    'primarySoft' => array('en' => 'Primary — soft',  'it' => 'Primario — tenue',     'hint' => ($lang==='it'?'Variante accento tenue':'Softer accent variant'),                   'def' => '#bca06f'),
+                    'rose'        => array('en' => 'Rose accent',     'it' => 'Accento rosa',         'hint' => ($lang==='it'?'Overline, underline, dettagli':'Overlines, underlines, fine details'),'def' => '#a98c5b'),
+                    'gold'        => array('en' => 'Gold detail',     'it' => 'Dettaglio oro',        'hint' => ($lang==='it'?'Dettaglio oro occasionale':'Occasional gold detail colour'),        'def' => '#a98c5b'),
+                );
                 ?>
                 <div style="border:2px solid <?php echo $sb_cm === 'custom' ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;padding:12px 14px;max-width:440px;margin-top:4px;">
                     <b><?php echo ($lang==='it'?'Modello Personalizzato':'Custom Model'); ?></b>
                     <?php if ($sb_cm === 'custom') : ?><span style="color:#2271b1;font-weight:600;margin-left:8px;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
                     <div id="sbk-custom-colors" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;">
-                        <?php foreach ($cf as $k => $label) : $val = isset($sb_custom[$k]) ? $sb_custom[$k] : ''; ?>
-                        <label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;">
-                            <span><?php echo esc_html($label); ?></span>
-                            <input type="color" data-k="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($val ?: '#8a463f'); ?>" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">
+                        <?php foreach ($cf as $k => $meta) : $val = isset($sb_custom[$k]) ? $sb_custom[$k] : ''; ?>
+                        <label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;width:84px;" title="<?php echo esc_attr($meta['hint']); ?>">
+                            <span style="text-align:center;line-height:1.2;"><?php echo esc_html($lang === 'it' ? $meta['it'] : $meta['en']); ?></span>
+                            <input type="color" data-k="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($val ?: $meta['def']); ?>" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">
                         </label>
                         <?php endforeach; ?>
                     </div>
@@ -397,40 +408,6 @@ if ( $new_status !== $old_status ) {
                     }
                     </script>
                 </div>
-            </div>
-
-            <!-- 🟢 Card: Booking page Languages -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo ($lang === 'it') ? 'Lingue della pagina Booking' : 'Booking page Languages'; ?></h3>
-                <p><?php echo ($lang === 'it')
-                    ? 'Scegli in quante lingue rendere disponibile la pagina di prenotazione. Per ogni lingua viene creata una pagina dedicata e un selettore lingua nell\'header.'
-                    : 'Choose how many languages the booking page is available in. A dedicated page and a header language switcher are created for each.'; ?></p>
-                <?php
-                $sb_supported = function_exists('syncbooking_supported_languages') ? syncbooking_supported_languages() : array('en' => 'English');
-                $sb_enabled   = function_exists('syncbooking_enabled_languages') ? syncbooking_enabled_languages() : array('en', 'it');
-                foreach ($sb_supported as $code => $name) :
-                    $checked = in_array($code, $sb_enabled, true);
-                    $is_en   = ($code === 'en');
-                ?>
-                <label style="display:inline-flex;align-items:center;gap:6px;margin:4px 18px 4px 0;">
-                    <input type="checkbox" class="sbk-lang-cb" value="<?php echo esc_attr($code); ?>" <?php checked($checked); ?> <?php disabled($is_en); ?>>
-                    <b><?php echo esc_html(strtoupper($code)); ?></b> &ndash; <?php echo esc_html($name); ?><?php echo $is_en ? ' (base)' : ''; ?>
-                </label>
-                <?php endforeach; ?>
-                <p style="margin-top:12px;">
-                    <button type="button" class="button button-primary" onclick="sbkSaveLangs()"><?php echo ($lang === 'it') ? 'Salva lingue e crea pagine' : 'Save languages & create pages'; ?></button>
-                </p>
-                <script>
-                function sbkSaveLangs(){
-                    var f=document.createElement('form'); f.method='post'; f.action='<?php echo esc_url(admin_url('admin-post.php')); ?>';
-                    function add(n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
-                    add('action','syncbooking_save_languages');
-                    add('_wpnonce','<?php echo esc_attr(wp_create_nonce('syncbooking_languages')); ?>');
-                    add('langs[]','en');
-                    document.querySelectorAll('.sbk-lang-cb:checked').forEach(function(c){ if(c.value!=='en') add('langs[]', c.value); });
-                    document.body.appendChild(f); f.submit();
-                }
-                </script>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>

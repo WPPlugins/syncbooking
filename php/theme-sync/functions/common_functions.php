@@ -110,6 +110,26 @@ if ( ! function_exists( 'syncbooking_color_palettes' ) ) {
         ];
     }
 }
+/**
+ * Genera il CSS (:root{...}) con la palette scelta, mappata sulle variabili del tema.
+ * Stampato direttamente nella pagina (server-side) così i colori si applicano
+ * SEMPRE, anche se il site.js scaricato è una versione vecchia.
+ */
+if ( ! function_exists( 'syncbooking_color_css' ) ) {
+    function syncbooking_color_css() {
+        $c = syncbooking_color_palette();
+        $map = array(
+            'pageBg' => '--bg', 'surface' => '--surface', 'ink' => '--ink', 'muted' => '--muted', 'line' => '--line',
+            'primary' => '--green', 'primaryDeep' => '--green-deep', 'primarySoft' => '--green-soft',
+            'rose' => '--rose', 'gold' => '--gold',
+        );
+        $css = '';
+        foreach ( $map as $k => $var ) {
+            if ( ! empty( $c[ $k ] ) ) { $css .= $var . ':' . $c[ $k ] . ';'; }
+        }
+        return $css ? ':root{' . $css . '}' : '';
+    }
+}
 if ( ! function_exists( 'syncbooking_color_palette' ) ) {
     function syncbooking_color_palette() {
         $model = get_option( 'syncbooking_color_model', 'theme01' );
