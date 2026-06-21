@@ -14,8 +14,7 @@ $sb_css_base = syncbooking_PLUGIN_URL . 'php/theme-sync/css/';
 $sb_site_css = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '') ?: ($sb_css_base . 'theme01-site.css');
 $sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: (syncbooking_PLUGIN_URL . 'php/theme-sync/js/theme01-site.js');
 
-/* ---- Galleria struttura ---- */
-$sb_gallery = array_values(array_filter([$image_1, $image_2, $image_3, $image_4, $image_5]));
+/* ---- Galleria struttura: definita dopo aver letto $st (vedi sotto) ---- */
 
 /* ====================================================================
  *  API esterna: ritorna SOLO JSON, qui lo renderizziamo in HTML.
@@ -53,6 +52,15 @@ $pd    = $api['page_data']           ?? [];
 $av    = $api['availability']        ?? [];
 $dict  = $api['services_dictionary'] ?? [];
 $rooms = $av['available_rooms']      ?? [];
+
+/* ---- Galleria struttura dal JSON (fallback: opzioni) ---- */
+$sb_gallery = (!empty($st['general_gallery']) && is_array($st['general_gallery']))
+    ? array_values($st['general_gallery'])
+    : array_values(array_filter([$image_1, $image_2, $image_3, $image_4, $image_5]));
+
+/* ---- Dati checkout (dal JSON) ---- */
+$wp_pid     = $api['checkout']['wp_product_id'] ?? 25;
+$req_houses = intval($av['requested_houses'] ?? 1);
 
 /* helper icona servizio dal dizionario */
 $svc_svg = function ($id) use ($dict) { return $dict[$id]['svg']   ?? ''; };
@@ -224,9 +232,10 @@ if (!empty($st)) {
 <div class="bk-gallery-sec">
   <div class="sbtw-wrap">
     <div class="bk-gallery-grid">
-      <?php foreach ($sb_gallery as $i => $img) : ?>
-      <a <?php echo $i === 0 ? 'data-lightbox-group ' : ''; ?>href="#"><img data-lightbox src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_disp); ?>" /></a>
+      <?php foreach (array_slice($sb_gallery, 0, 5) as $i => $img) : ?>
+      <a <?php echo $i === 0 ? 'data-lightbox-group ' : ''; ?>href="#"><img data-lightbox data-full="<?php echo esc_url($img); ?>" src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($structure_disp); ?>" /></a>
       <?php endforeach; ?>
+      <?php foreach (array_slice($sb_gallery, 5) as $img) : ?><img data-lightbox data-full="<?php echo esc_url($img); ?>" alt="" style="display:none" /><?php endforeach; ?>
       <button class="bk-gallery-allbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All photos</button>
     </div>
   </div>
@@ -243,13 +252,16 @@ if (!empty($st)) {
           <h2 class="bk-h2">Select your accommodation</h2>
           <div id="bk-rooms">
           <?php if (!empty($rooms)) : foreach ($rooms as $r) :
-            $r_svgs = array_slice($r['services'] ?? [], 0, 5);
-            $r_ptot = ($r['price']['total_formatted'] ?? '') . '€';
-            $r_pnig = number_format((float)($r['price']['per_night'] ?? 0), 2, ',', '.') . '€/night';
+            $r_svgs   = array_slice($r['services'] ?? [], 0, 5);
+            $r_ptot   = ($r['price']['total_formatted'] ?? '') . '€';
+            $r_pnig   = number_format((float)($r['price']['per_night'] ?? 0), 2, ',', '.') . '€/night';
+            $r_photos = (!empty($r['photos']) && is_array($r['photos'])) ? $r['photos'] : array_values(array_filter([$r['first_photo'] ?? '']));
+            $sp       = $r['select_payload'] ?? [];
           ?>
           <div class="bk-room">
         <div class="bk-room-media">
-          <img data-lightbox src="<?php echo esc_url($r['first_photo'] ?? ''); ?>" alt="<?php echo esc_attr($r['title'] ?? ''); ?>" />
+          <img data-lightbox data-full="<?php echo esc_url($r_photos[0] ?? ''); ?>" src="<?php echo esc_url($r_photos[0] ?? ''); ?>" alt="<?php echo esc_attr($r['title'] ?? ''); ?>" />
+          <?php foreach (array_slice($r_photos, 1) as $ph) : ?><img data-lightbox data-full="<?php echo esc_url($ph); ?>" alt="" style="display:none" /><?php endforeach; ?>
           <button class="bk-room-allphotos" type="button">All Photos</button>
         </div>
         <div class="bk-room-body">
@@ -265,7 +277,7 @@ if (!empty($st)) {
               <div class="bk-pay-label"><span class="bk-radio"></span>Accommodation</div>
               <div class="bk-price"><b><?php echo esc_html($r_ptot); ?></b><small><?php echo esc_html($r_pnig); ?></small></div>
             </div>
-            <a class="bk-select-btn" href="#" data-room-id="<?php echo esc_attr($r['room_id'] ?? ''); ?>" data-price="<?php echo esc_attr($r['price']['total'] ?? ''); ?>">Select offer</a>
+            <a class="bk-select-btn" href="#" data-room-id="<?php echo esc_attr($sp['room_id'] ?? $r['room_id'] ?? ''); ?>" data-price="<?php echo esc_attr($sp['price'] ?? ($r['price']['total'] ?? '')); ?>" data-pay="<?php echo esc_attr($sp['payment_inadvance_percent'] ?? 100); ?>">Select offer</a>
             <p class="bk-pay-note"><?php echo esc_html($r['stay']['room_info'] ?? ''); ?></p>
           </div>
         </div>
@@ -549,8 +561,11 @@ if (!empty($st)) {
       var svcs=(r.services||[]).slice(0,5).map(function(id){ return (dict[id]&&dict[id].svg)||''; }).join('');
       var ptot=((r.price&&r.price.total_formatted)||'')+'€';
       var pnig=money(r.price&&r.price.per_night)+'€/night';
+      var photos=(r.photos&&r.photos.length)?r.photos:(r.first_photo?[r.first_photo]:[]);
+      var sp=r.select_payload||{};
+      var media='<img data-lightbox data-full="'+esc(photos[0]||'')+'" src="'+esc(photos[0]||'')+'" alt="'+esc(r.title)+'" />'+photos.slice(1).map(function(p){return '<img data-lightbox data-full="'+esc(p)+'" alt="" style="display:none" />';}).join('');
       return '<div class="bk-room">'+
-        '<div class="bk-room-media"><img data-lightbox src="'+esc(r.first_photo)+'" alt="'+esc(r.title)+'" /><button class="bk-room-allphotos" type="button">All Photos</button></div>'+
+        '<div class="bk-room-media">'+media+'<button class="bk-room-allphotos" type="button">All Photos</button></div>'+
         '<div class="bk-room-body">'+
           '<h3 style="font-size:24px;color:var(--ink);">'+esc(r.title)+'</h3>'+
           '<div class="bk-stars">'+STAR+STAR+STAR+STAR+STAR+'</div>'+
@@ -558,7 +573,7 @@ if (!empty($st)) {
           '<div class="bk-amen-row">'+svcs+'<span class="bk-showall" data-modal="comfort">Show all Services</span></div>'+
           '<div class="bk-room-pay"><div class="bk-pay-top"><div class="bk-pay-label"><span class="bk-radio"></span>Accommodation</div>'+
             '<div class="bk-price"><b>'+esc(ptot)+'</b><small>'+esc(pnig)+'</small></div></div>'+
-            '<a class="bk-select-btn" href="#" data-room-id="'+esc(r.room_id)+'" data-price="'+esc(r.price&&r.price.total)+'">Select offer</a>'+
+            '<a class="bk-select-btn" href="#" data-room-id="'+esc(sp.room_id||r.room_id||'')+'" data-price="'+esc(sp.price!=null?sp.price:(r.price&&r.price.total))+'" data-pay="'+esc(sp.payment_inadvance_percent!=null?sp.payment_inadvance_percent:100)+'">Select offer</a>'+
             '<p class="bk-pay-note">'+esc(r.stay&&r.stay.room_info)+'</p>'+
           '</div>'+
         '</div>'+
@@ -588,6 +603,45 @@ if (!empty($st)) {
       .catch(function(){ bkForm.submit(); });   /* errore: fallback al reload */
   }
   if(bkForm && bkRooms){ bkForm.addEventListener('submit', doSearch); }
+
+  /* ===== "All Photos" / "All photos" -> apre il lightbox del tema sulla prima foto del gruppo ===== */
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('.bk-room-allphotos, .bk-gallery-allbtn');
+    if(!b) return; e.preventDefault();
+    var scope = b.closest('.bk-room-media') || b.closest('.bk-gallery-grid');
+    var img = scope ? scope.querySelector('img[data-lightbox]') : null;
+    if(img) img.click();   /* il click e' agganciato da site.js (lightbox globale) */
+  });
+
+  /* ===== "Select offer" -> selezione stanza e redirect al checkout su booking.syncbooking.com.
+          1 casa: redirect immediato. Più case (split): accumula una stanza per casa, poi checkout. ===== */
+  var CHECKOUT = { pid: <?php echo wp_json_encode((string) $wp_pid); ?>, houses: <?php echo intval($req_houses); ?> };
+  var sbSelected = [];
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('.bk-select-btn');
+    if(!btn) return; e.preventDefault();
+    var roomId = btn.getAttribute('data-room-id');
+    var price  = Math.round(parseFloat(btn.getAttribute('data-price')) || 0);
+    var pay    = parseFloat(btn.getAttribute('data-pay')) || 100;
+    var arr = tsUTC(dArrive.value), dep = tsUTC(dDepart.value);
+    if(!arr || !dep){ var dc=document.getElementById('bkDatesBtn'); if(dc) dc.click(); return; }
+    if(!roomId || price <= 0) return;
+    sbSelected.push({ roomId: roomId, price: price, pay: pay });
+    if(sbSelected.length >= CHECKOUT.houses){
+      var ids = sbSelected.map(function(s){ return s.roomId; }).join(',');
+      var total = sbSelected.reduce(function(a,s){ return a + s.price; }, 0);
+      var topay = Math.round(total * pay / 100);
+      if(total <= 0 || topay <= 0) return;
+      window.location.href = 'https://booking.syncbooking.com/cart/?add-to-cart=' + encodeURIComponent(CHECKOUT.pid)
+        + '&arrive=' + arr + '&departure=' + dep + '&room_id=' + encodeURIComponent(ids)
+        + '&totalreal=' + total + '&totaltopay=' + topay;
+    } else {
+      /* multi-casa: nascondi la stanza scelta e chiedi la prossima */
+      var room = btn.closest('.bk-room'); if(room) room.style.display = 'none';
+      var h2 = document.querySelector('.bk-layout-main .bk-h2');
+      if(h2) h2.textContent = 'Select your accommodation — house ' + (sbSelected.length + 1) + ' of ' + CHECKOUT.houses;
+    }
+  });
 })();
 </script>
 
