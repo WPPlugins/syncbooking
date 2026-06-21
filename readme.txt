@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.48.0
+Stable tag: 1.49.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.49.0 =
+* Booking page search is now instant (AJAX): selecting dates/guests and clicking Search updates the accommodation list in place from the API, without reloading the whole page, and keeps the URL shareable (falls back to a normal reload if JavaScript or the request fails). Tidied the plugin folder to a flat layout (booking.php, manage.php, functions/, js/, css/).
 
 = 1.48.0 =
 * Manage-booking page rebuilt as a single self-contained template like the booking page: theme header/footer via site.js (window.SBTW_CONFIG), retrieve-by-email form with inline JS. Big cleanup: removed the old shared header/footer includes, the legacy asset-enqueue layer and the no-longer-used scripts (calendar/next/send-email/chrome) and bundled flatpickr/glightbox libraries. Both plugin pages are now self-contained and load only the theme assets plus the bundled bk- styles.

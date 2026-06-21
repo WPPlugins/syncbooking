@@ -7,12 +7,12 @@
  * esterna in JSON (nessun HTML dall'API) e vengono renderizzati QUI in PHP.
  * Solo testi/URL foto sono dinamici.
  */
-include syncbooking_PLUGIN_DIR . 'php/theme-sync/page/common_functions.php';
+include syncbooking_PLUGIN_DIR . 'php/theme-sync/functions/common_functions.php';
 
 /* ---- URL asset scaricati (site.css / site.js) con fallback al bundle ---- */
 $sb_css_base = syncbooking_PLUGIN_URL . 'php/theme-sync/css/';
 $sb_site_css = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '') ?: ($sb_css_base . 'theme01-site.css');
-$sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: ($sb_css_base . 'theme01-site.js');
+$sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: (syncbooking_PLUGIN_URL . 'php/theme-sync/js/theme01-site.js');
 
 /* ---- Galleria struttura ---- */
 $sb_gallery = array_values(array_filter([$image_1, $image_2, $image_3, $image_4, $image_5]));
@@ -241,6 +241,7 @@ if (!empty($st)) {
     <!-- ===== SELECT ACCOMMODATION ===== -->
     <section class="bk-section">
           <h2 class="bk-h2">Select your accommodation</h2>
+          <div id="bk-rooms">
           <?php if (!empty($rooms)) : foreach ($rooms as $r) :
             $r_svgs = array_slice($r['services'] ?? [], 0, 5);
             $r_ptot = ($r['price']['total_formatted'] ?? '') . '€';
@@ -272,6 +273,7 @@ if (!empty($st)) {
           <?php endforeach; else : ?>
           <p class="bk-lead">Select your dates and guests, then click Search to see available accommodation.</p>
           <?php endif; ?>
+          </div>
     </section>
 
     <!-- ===== ALL ACCOMMODATION INCLUDE ===== -->
@@ -530,6 +532,62 @@ if (!empty($st)) {
   dDone.addEventListener('click', apply);
   document.addEventListener('click', function(){ dPop.hidden=true; });
   render();
+
+  /* ===== ricerca AJAX (aggiorna solo le stanze, niente reload pagina) ===== */
+  var bkForm  = document.querySelector('.bk-bar');
+  var bkRooms = document.getElementById('bk-rooms');
+  var ACCOMMODATION = <?php echo wp_json_encode((string) $structure_id); ?>;
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg>';
+  function esc(s){ var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function tsUTC(s){ var p=(s||'').split('/'); if(p.length!==3) return 0; var y=+p[2]; if(y<100) y+=2000; return Math.floor(Date.UTC(y,(+p[1])-1,+p[0])/1000); }
+  function money(n){ n=parseFloat(n)||0; return n.toFixed(2).replace('.',','); }
+  function renderRooms(data){
+    var av = data && data.availability ? (data.availability.available_rooms||[]) : [];
+    var dict = (data && data.services_dictionary) || {};
+    if(!av.length){ bkRooms.innerHTML='<p class="bk-lead">No accommodation available for the selected dates.</p>'; return; }
+    bkRooms.innerHTML = av.map(function(r){
+      var svcs=(r.services||[]).slice(0,5).map(function(id){ return (dict[id]&&dict[id].svg)||''; }).join('');
+      var ptot=((r.price&&r.price.total_formatted)||'')+'€';
+      var pnig=money(r.price&&r.price.per_night)+'€/night';
+      return '<div class="bk-room">'+
+        '<div class="bk-room-media"><img data-lightbox src="'+esc(r.first_photo)+'" alt="'+esc(r.title)+'" /><button class="bk-room-allphotos" type="button">All Photos</button></div>'+
+        '<div class="bk-room-body">'+
+          '<h3 style="font-size:24px;color:var(--ink);">'+esc(r.title)+'</h3>'+
+          '<div class="bk-stars">'+STAR+STAR+STAR+STAR+STAR+'</div>'+
+          '<p class="bk-room-desc">'+esc(r.description).replace(/\n/g,'<br>')+'</p>'+
+          '<div class="bk-amen-row">'+svcs+'<span class="bk-showall" data-modal="comfort">Show all Services</span></div>'+
+          '<div class="bk-room-pay"><div class="bk-pay-top"><div class="bk-pay-label"><span class="bk-radio"></span>Accommodation</div>'+
+            '<div class="bk-price"><b>'+esc(ptot)+'</b><small>'+esc(pnig)+'</small></div></div>'+
+            '<a class="bk-select-btn" href="#" data-room-id="'+esc(r.room_id)+'" data-price="'+esc(r.price&&r.price.total)+'">Select offer</a>'+
+            '<p class="bk-pay-note">'+esc(r.stay&&r.stay.room_info)+'</p>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join('');
+  }
+  function doSearch(e){
+    if(e) e.preventDefault();
+    var arrive=dArrive.value, depart=dDepart.value;
+    var houses=(bkForm.querySelector('[name=house_number]')||{}).value||1;
+    var guests=(bkForm.querySelector('[name=Guests]')||{}).value||1;
+    var arr=tsUTC(arrive), dep=tsUTC(depart);
+    if(!arr||!dep){ bkForm.submit(); return; }   /* senza date valide: submit normale */
+    bkRooms.style.opacity='0.45';
+    fetch('https://booking.syncbooking.com/api-search', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({arrival:arr, departure:dep, accommodation:ACCOMMODATION, houses:houses, guests:guests}).toString()})
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        renderRooms(data);
+        bkRooms.style.opacity='';
+        try{ var u=new URL(window.location.href);
+          u.searchParams.set('syncbooking_arrive',arrive); u.searchParams.set('syncbooking_depart',depart);
+          u.searchParams.set('syncbooking_houses',houses); u.searchParams.set('syncbooking_guests',guests);
+          history.pushState({},'',u.toString()); }catch(_){}
+        var sec=bkRooms.closest('.bk-section'); if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
+      })
+      .catch(function(){ bkForm.submit(); });   /* errore: fallback al reload */
+  }
+  if(bkForm && bkRooms){ bkForm.addEventListener('submit', doSearch); }
 })();
 </script>
 

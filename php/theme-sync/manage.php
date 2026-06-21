@@ -5,11 +5,11 @@
  * Header/footer dal site.js del tema via window.SBTW_CONFIG. Recupero prenotazione
  * via email (POST a api-send-email), JS inline. Solo testi/dati struttura dinamici.
  */
-include syncbooking_PLUGIN_DIR . 'php/theme-sync/page/common_functions.php';
+include syncbooking_PLUGIN_DIR . 'php/theme-sync/functions/common_functions.php';
 
 $sb_css_base = syncbooking_PLUGIN_URL . 'php/theme-sync/css/';
 $sb_site_css = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.css') : '') ?: ($sb_css_base . 'theme01-site.css');
-$sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: ($sb_css_base . 'theme01-site.js');
+$sb_site_js  = (class_exists('Syncbooking_Theme_Assets') ? Syncbooking_Theme_Assets::asset_url('assets/site.js')  : '') ?: (syncbooking_PLUGIN_URL . 'php/theme-sync/js/theme01-site.js');
 
 /* ---- SBTW_CONFIG per site.js (header/footer) dai dati struttura (opzioni) ---- */
 $nav = [];
