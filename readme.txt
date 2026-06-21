@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.51.0
+Stable tag: 1.52.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.52.0 =
+* Admin: added a "Site Colors" picker to choose one of the 3 built-in palettes directly in the plugin (no longer fetched from the remote service). The "Custom Top Bar" selector is now split into separate Pages and Posts lists with Select all / Deselect all buttons. Added a "Check for updates" action on the Plugins page. The admin settings now default to English with an EN/IT language toggle at the top.
 
 = 1.51.0 =
 * Booking checkout simplified to a single room (split selection removed, to be reintroduced later). Updated the bundled theme site.js/site.css. Colours are no longer pulled from the remote service: the booking and manage pages now use one of three built-in "Site Colors" palettes (selectable per site), defaulting to the warm-red model.

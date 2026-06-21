@@ -69,9 +69,9 @@ $translations = array(
     )
 );
 
-// Determine current language
-$short_lang = substr($locale, 0, 2);
-$lang = isset($translations[$short_lang]) ? $short_lang : 'en';
+// Lingua: segue il toggle admin (default EN), non più il locale di WP
+$lang = get_option('syncbooking_admin_lang', 'en');
+if (!isset($translations[$lang])) { $lang = 'en'; }
 $t = $translations[$lang];
 
 // Get saved API key
@@ -340,6 +340,35 @@ if ( $new_status !== $old_status ) {
                         ?>
                     </label>
                 </p>
+            </div>
+
+            <!-- 🟢 Card: Site Colors (3 modelli palette) -->
+            <div class="syncbooking-card jetpack-style">
+                <h3><?php echo ($lang === 'it') ? 'Colori del Sito' : 'Site Colors'; ?></h3>
+                <p><?php echo ($lang === 'it')
+                    ? 'Scegli uno dei 3 modelli di colore per le pagine di Booking e Manage.'
+                    : 'Choose one of the 3 colour models for the Booking and Manage pages.'; ?></p>
+                <?php
+                $sb_cm = get_option('syncbooking_color_model', 'theme01');
+                $sb_models = array(
+                    'theme01' => array(($lang==='it'?'Modello 1 — Rosso Caldo':'Model 1 — Warm Red'),  '#8a463f', '#a8645a', '#b47e6e'),
+                    'theme02' => array(($lang==='it'?'Modello 2 — Oro Tenue':'Model 2 — Soft Gold'),   '#a98c5b', '#bca06f', '#b18a5f'),
+                    'theme03' => array(($lang==='it'?'Modello 3 — Oro Oliva':'Model 3 — Olive Gold'),  '#9c8a52', '#b3a468', '#a99a63'),
+                );
+                foreach ($sb_models as $key => $m) :
+                    $active = ($sb_cm === $key);
+                ?>
+                <a href="?page=syncbooking-settings&amp;syncbooking_color_model=<?php echo esc_attr($key); ?>"
+                   style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                    <span style="display:inline-flex;gap:4px;">
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[1]); ?>;"></span>
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[2]); ?>;"></span>
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[3]); ?>;"></span>
+                    </span>
+                    <b><?php echo esc_html($m[0]); ?></b>
+                    <?php if ($active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
+                </a>
+                <?php endforeach; ?>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>

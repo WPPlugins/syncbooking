@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.51.0
+Version: 1.52.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.51.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.52.0" );
 
 global $syncbooking_structure_data;
 
@@ -155,6 +155,29 @@ function syncbooking_admin_styles($hook) {
 add_action('admin_enqueue_scripts', 'syncbooking_admin_styles');
 
 /**
+ * Tasto "Check for updates" nella riga del plugin in plugins.php.
+ * Forza WordPress a ricontrollare gli aggiornamenti (utile dopo un rilascio nuovo).
+ */
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'syncbooking_plugin_action_links' );
+function syncbooking_plugin_action_links( $links ) {
+    $url = wp_nonce_url( admin_url( 'admin-post.php?action=syncbooking_check_update' ), 'syncbooking_check_update' );
+    $label = ( substr( get_locale(), 0, 2 ) === 'it' && get_option( 'syncbooking_admin_lang', 'en' ) === 'it' ) ? 'Controlla aggiornamenti' : 'Check for updates';
+    $links[] = '<a href="' . esc_url( $url ) . '" style="font-weight:600;color:#2271b1;">' . esc_html( $label ) . '</a>';
+    return $links;
+}
+add_action( 'admin_post_syncbooking_check_update', 'syncbooking_do_check_update' );
+function syncbooking_do_check_update() {
+    if ( ! current_user_can( 'update_plugins' ) || ! check_admin_referer( 'syncbooking_check_update' ) ) {
+        wp_die( 'Not allowed' );
+    }
+    delete_site_transient( 'update_plugins' );
+    if ( function_exists( 'wp_clean_plugins_cache' ) ) { wp_clean_plugins_cache( true ); }
+    wp_update_plugins();
+    wp_safe_redirect( admin_url( 'plugins.php?syncbooking_checked=1' ) );
+    exit;
+}
+
+/**
  * Registra il template personalizzato
  */
 function syncbooking_register_page_template($templates) {
@@ -249,13 +272,24 @@ add_action('wp_loaded', 'syncbooking_create_booking_page');
  * Funzione per mostrare la pagina delle impostazioni del plugin con le 5 schede
  */
 function syncbooking_settings_page() {
+    // Lingua admin: default English, con toggle EN/IT (salvato in opzione).
+    if ( isset($_GET['syncbooking_lang']) && current_user_can('manage_options') ) {
+        $l = sanitize_text_field( wp_unslash($_GET['syncbooking_lang']) );
+        update_option( 'syncbooking_admin_lang', in_array($l, array('en','it'), true) ? $l : 'en' );
+    }
+    $admin_lang = get_option( 'syncbooking_admin_lang', 'en' );
+
+    // Site Colors: scelta del modello palette (theme01|theme02|theme03)
+    if ( isset($_GET['syncbooking_color_model']) && current_user_can('manage_options') ) {
+        $m = sanitize_text_field( wp_unslash($_GET['syncbooking_color_model']) );
+        update_option( 'syncbooking_color_model', in_array($m, array('theme01','theme02','theme03'), true) ? $m : 'theme01' );
+    }
+
     // Ottieni le istruzioni tradotte
     $instructions = syncbooking_get_instructions();
 
-    // Ottieni la lingua corrente di WordPress
-    $locale = get_locale();
-
-    // Imposta la lingua predefinita se non è disponibile nella traduzione
+    // La lingua segue il toggle admin (non più il locale di WP)
+    $locale = ($admin_lang === 'it') ? 'it_IT' : 'en_US';
     if (!array_key_exists($locale, $instructions)) {
         $locale = 'en_US';
     }
@@ -291,6 +325,10 @@ function syncbooking_settings_page() {
     $tab_file = plugin_dir_path(__FILE__) . 'admin/tabs/' . $tab_files[$active_tab];
     ?>
     <div class="wrap syncbooking-settings">
+        <div style="float:right;margin-top:10px;">
+            <a href="?page=syncbooking-settings&syncbooking_lang=en" class="button button-small <?php echo $admin_lang === 'en' ? 'button-primary' : ''; ?>">EN</a>
+            <a href="?page=syncbooking-settings&syncbooking_lang=it" class="button button-small <?php echo $admin_lang === 'it' ? 'button-primary' : ''; ?>">IT</a>
+        </div>
         <h1><?php echo esc_html($locale_instructions['title']); ?></h1>
         
         <?php
@@ -556,50 +594,44 @@ function syncbooking_render_page_selection() {
     $selected = get_option('syncbooking_custom_bar_pages', []);
     if (!is_array($selected)) $selected = [];
 
-    // Recupera sia pagine che post
-    $query = new WP_Query(array(
-        'post_type'      => array('page', 'post'),
-        'post_status'    => 'publish',
-        'posts_per_page' => -1,
-        'orderby'        => 'title',
-        'order'          => 'ASC'
-    ));
+    $lang = get_option('syncbooking_admin_lang', 'en');
+    $L = function ($en, $it) use ($lang) { return $lang === 'it' ? $it : $en; };
+    $excl = array('syncbooking-template.php', 'syncbooking-template-manage.php');
+
+    $render_items = function ($posts) use ($selected, $excl) {
+        foreach ($posts as $p) {
+            $tpl = get_post_meta($p->ID, '_wp_page_template', true);
+            if (in_array($tpl, $excl, true)) continue;
+            echo '<li style="break-inside:avoid;"><label><input type="checkbox" class="sbk-bar-cb" name="syncbooking_custom_bar_pages[]" value="' . esc_attr($p->ID) . '" ' . checked(in_array($p->ID, $selected), true, false) . '> ' . esc_html(get_the_title($p->ID)) . '</label></li>';
+        }
+    };
+    $pages = get_posts(array('post_type' => 'page', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+    $posts = get_posts(array('post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
 
     echo '<div class="syncbooking-card jetpack-style">';
-    echo '<h3>4. Select Pages or Posts for Custom Top Bar</h3>';
+    echo '<h3>' . esc_html($L('4. Select Pages or Posts for Custom Top Bar', '4. Seleziona Pagine o Articoli per la Top Bar personalizzata')) . '</h3>';
     echo '<ul class="syncbooking-steps">';
-    echo '<li>Select which pages or posts should display the custom Webflow navigation bar.</li>';
-    echo '<li>If none is selected, the Home page will be used by default.</li>';
+    echo '<li>' . esc_html($L('Select which pages or posts should display the custom navigation bar.', 'Seleziona quali pagine o articoli devono mostrare la barra di navigazione personalizzata.')) . '</li>';
+    echo '<li>' . esc_html($L('If none is selected, the Home page will be used by default.', 'Se non selezioni nulla, verrà usata la Home di default.')) . '</li>';
     echo '</ul>';
 
-    echo '<div style="margin-top: 1em;">';
-    echo '<ul style="columns: 2; max-height: 300px; overflow: auto; padding-left: 1em;">';
+    echo '<p style="margin:6px 0 14px;">';
+    echo '<button type="button" class="button" onclick="sbkBarToggle(true)">' . esc_html($L('Select all', 'Seleziona tutto')) . '</button> ';
+    echo '<button type="button" class="button" onclick="sbkBarToggle(false)">' . esc_html($L('Deselect all', 'Deseleziona tutto')) . '</button>';
+    echo '</p>';
 
-    if ($query->have_posts()) {
-        while ($query->have_posts()) {
-            $query->the_post();
-            $post_id = get_the_ID();
-            $title = get_the_title();
-            $type = get_post_type($post_id);
-            $type_label = ($type === 'page') ? ' (Page)' : ' (Post)';
-
-            $template = get_post_meta($post_id, '_wp_page_template', true);
-
-            // ❌ Escludi le pagine con i template SyncBooking
-            if ($template === 'syncbooking-template.php' || $template === 'syncbooking-template-manage.php') {
-                continue;
-            }
-
-            echo '<li><label>';
-            echo '<input type="checkbox" name="syncbooking_custom_bar_pages[]" value="' . esc_attr($post_id) . '" ' . checked(in_array($post_id, $selected), true, false) . '> ';
-            echo esc_html($title . $type_label);
-            echo '</label></li>';
-        }
-        wp_reset_postdata();
-    }
-
-    echo '</ul>';
+    $box = 'max-height:300px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px;padding:10px 10px 10px 26px;margin:0;';
+    echo '<div style="display:flex;gap:26px;flex-wrap:wrap;">';
+    echo '<div style="flex:1;min-width:240px;"><h4 style="margin:0 0 6px;">' . esc_html($L('Pages', 'Pagine')) . ' (' . count($pages) . ')</h4>';
+    echo '<ul style="' . $box . '">';
+    $render_items($pages);
+    echo '</ul></div>';
+    echo '<div style="flex:1;min-width:240px;"><h4 style="margin:0 0 6px;">' . esc_html($L('Posts', 'Articoli')) . ' (' . count($posts) . ')</h4>';
+    echo '<ul style="' . $box . '">';
+    $render_items($posts);
+    echo '</ul></div>';
     echo '</div>';
+    echo '<script>function sbkBarToggle(v){document.querySelectorAll(".sbk-bar-cb").forEach(function(c){c.checked=v;});}</script>';
     echo '</div>';
      // ---------------------- Site Colors Card ----------------------
     $website_data = get_option('syncbooking_website_data');
