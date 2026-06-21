@@ -24,7 +24,7 @@ foreach (($structure_data ?? []) as $k => $v) {
 $clean = function ($v) { return ($v === '#' || $v === null) ? '' : $v; };
 $sbtw_config = [
     'brand' => ['name' => $structure_name, 'logo' => $logo_link, 'logoFooter' => $logo_link, 'bookingUrl' => $booking_page_url ?: '#'],
-    'colors' => ['headerRed' => $brand_primary ?: '', 'headerRedDeep' => '', 'rose' => '', 'headerText' => '', 'footerBg' => '', 'footerText' => ''],
+    'colors' => syncbooking_color_palette(),
     'nav' => $nav,
     'languages' => [['code' => 'EN', 'name' => 'English', 'href' => '#'], ['code' => 'IT', 'name' => 'Italiano', 'href' => '#']],
     'langInlineCount' => 2,

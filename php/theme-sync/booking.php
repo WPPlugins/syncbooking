@@ -135,10 +135,9 @@ if (!empty($st)) {
             'logoFooter' => $brand['logo_link'] ?? $logo_link,
             'bookingUrl' => $booking_page_url ?: ($st['website'] ?? '#'),
         ],
-        'colors' => [
-            'headerRed'     => $brand['brand_primary'] ?? '',
-            'headerRedDeep' => '', 'rose' => '', 'headerText' => '', 'footerBg' => '', 'footerText' => '',
-        ],
+        /* colori: niente più dall'API. Usa la palette del tema (site.css) o quella
+           scelta in admin (Site Colors). Vuoto = default del modello tema. */
+        'colors' => syncbooking_color_palette(),
         'nav' => $nav,
         'languages' => [
             ['code' => 'EN', 'name' => 'English',  'href' => '#'],
@@ -613,10 +612,8 @@ if (!empty($st)) {
     if(img) img.click();   /* il click e' agganciato da site.js (lightbox globale) */
   });
 
-  /* ===== "Select offer" -> selezione stanza e redirect al checkout su booking.syncbooking.com.
-          1 casa: redirect immediato. Più case (split): accumula una stanza per casa, poi checkout. ===== */
-  var CHECKOUT = { pid: <?php echo wp_json_encode((string) $wp_pid); ?>, houses: <?php echo intval($req_houses); ?> };
-  var sbSelected = [];
+  /* ===== "Select offer" -> redirect al checkout (cart) su booking.syncbooking.com ===== */
+  var CHECKOUT = { pid: <?php echo wp_json_encode((string) $wp_pid); ?> };
   document.addEventListener('click', function(e){
     var btn = e.target.closest('.bk-select-btn');
     if(!btn) return; e.preventDefault();
@@ -626,21 +623,10 @@ if (!empty($st)) {
     var arr = tsUTC(dArrive.value), dep = tsUTC(dDepart.value);
     if(!arr || !dep){ var dc=document.getElementById('bkDatesBtn'); if(dc) dc.click(); return; }
     if(!roomId || price <= 0) return;
-    sbSelected.push({ roomId: roomId, price: price, pay: pay });
-    if(sbSelected.length >= CHECKOUT.houses){
-      var ids = sbSelected.map(function(s){ return s.roomId; }).join(',');
-      var total = sbSelected.reduce(function(a,s){ return a + s.price; }, 0);
-      var topay = Math.round(total * pay / 100);
-      if(total <= 0 || topay <= 0) return;
-      window.location.href = 'https://booking.syncbooking.com/cart/?add-to-cart=' + encodeURIComponent(CHECKOUT.pid)
-        + '&arrive=' + arr + '&departure=' + dep + '&room_id=' + encodeURIComponent(ids)
-        + '&totalreal=' + total + '&totaltopay=' + topay;
-    } else {
-      /* multi-casa: nascondi la stanza scelta e chiedi la prossima */
-      var room = btn.closest('.bk-room'); if(room) room.style.display = 'none';
-      var h2 = document.querySelector('.bk-layout-main .bk-h2');
-      if(h2) h2.textContent = 'Select your accommodation — house ' + (sbSelected.length + 1) + ' of ' + CHECKOUT.houses;
-    }
+    var topay = Math.round(price * pay / 100);
+    window.location.href = 'https://booking.syncbooking.com/cart/?add-to-cart=' + encodeURIComponent(CHECKOUT.pid)
+      + '&arrive=' + arr + '&departure=' + dep + '&room_id=' + encodeURIComponent(roomId)
+      + '&totalreal=' + price + '&totaltopay=' + topay;
   });
 })();
 </script>

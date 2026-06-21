@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.50.0
+Stable tag: 1.51.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.51.0 =
+* Booking checkout simplified to a single room (split selection removed, to be reintroduced later). Updated the bundled theme site.js/site.css. Colours are no longer pulled from the remote service: the booking and manage pages now use one of three built-in "Site Colors" palettes (selectable per site), defaulting to the warm-red model.
 
 = 1.50.0 =
 * Booking page: the top structure gallery and each room's "All Photos" now use the photos coming from the API JSON (full galleries), opening in the theme lightbox. Clicking "Select offer" now selects the room and redirects to the booking.syncbooking.com checkout (cart) with the dates, room id and price/deposit, matching the original flow; multi-house bookings accumulate one room per house before checkout.

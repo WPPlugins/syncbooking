@@ -25,14 +25,30 @@
       bookingUrl: "https://syncbooking.com"   // "Book Now" button target
     },
 
-    /* ---- Colours (leave a value empty "" to keep the CSS default) ---- */
+    /* ---- Colours · GENERAL PALETTE -----------------------------------
+       One place to recolour the WHOLE theme. Each value below feeds a CSS
+       variable used across every page, so changing it here re-tints that
+       element everywhere it appears. The values are the current theme —
+       edit any of them, or set "" to fall back to the built-in default. */
     colors: {
-      headerRed:     "#8a463f",   // --header-red      (scrolled bar background)
-      headerRedDeep: "#73362f",   // --header-red-deep (dropdowns + drawer)
-      rose:          "#b47e6e",   // --rose            (accents / underlines)
-      headerText:    "",          // nav link colour (empty = theme default)
-      footerBg:      "",          // footer background (empty = --header-red)
-      footerText:    ""           // footer text colour (empty = theme default)
+      /* — Neutrals & surfaces — */
+      pageBg:      "#f6f2ea",   // page background
+      surface:     "#fbf8f2",   // cards & raised panels
+      ink:         "#2b2723",   // primary text & headings
+      muted:       "#7d7468",   // secondary / helper text
+      line:        "#e6dfd2",   // borders & dividers
+
+      /* — Brand accent (buttons, prices, links, active nav, header bar, footer) — */
+      primary:     "#8a463f",   // main accent colour
+      primaryDeep: "#73362f",   // darker shade — hover, dropdowns, drawer
+      primarySoft: "#a8645a",   // soft accent variant
+      rose:        "#b47e6e",   // overlines, underlines, fine accents
+      gold:        "#a98c5b",   // occasional detail colour
+
+      /* — Header / footer text (empty = inherit the palette default) — */
+      headerText:  "",          // desktop nav link colour (default: warm cream)
+      footerBg:    "",          // footer background (default: primary)
+      footerText:  ""           // footer text colour (default: soft rose)
     },
 
     /* ---- Main navigation (order matters) ----
@@ -86,7 +102,7 @@
       instagram: "https://www.instagram.com/villarosaresortpuglia/",
       legal: "© 2026 Villa Rosa Resort — An Apulia Villa · VAT IT08825490728 · CIN IT072019B400085362 · All rights reserved",
       privacyLabel: "Privacy Policy",
-      privacyHref:  "#",
+      privacyHref:  "https://syncbooking.com/",
       poweredLabel: "Powered by SyncBooking",
       poweredHref:  "https://syncbooking.com"
     }
@@ -100,13 +116,17 @@
   function cur(p){ return p && p === page ? ' class="sbtw-current"' : ''; }
   function esc(s){ return String(s).replace(/&/g,'&amp;'); }
 
-  // apply colour overrides as CSS variables
+  // apply the general palette to CSS variables (a token may feed >1 variable)
   (function(){
-    var c = CONFIG.colors, map = {
-      headerRed:'--header-red', headerRedDeep:'--header-red-deep', rose:'--rose',
+    var c = CONFIG.colors || {}, map = {
+      pageBg:'--bg', surface:'--surface', ink:'--ink', muted:'--muted', line:'--line',
+      primary:'--green', primaryDeep:'--green-deep', primarySoft:'--green-soft',
+      rose:'--rose', gold:'--gold',
       headerText:'--sbtw-header-text', footerBg:'--sbtw-footer-bg', footerText:'--sbtw-footer-text'
     }, css = '';
-    for(var k in map){ if(c[k]) css += map[k]+':'+c[k]+';'; }
+    for(var k in map){
+      if(c[k]){ var v = [].concat(map[k]); for(var i=0;i<v.length;i++){ css += v[i]+':'+c[k]+';'; } }
+    }
     if(css){ var s=document.createElement('style'); s.textContent=':root{'+css+'}'; document.head.appendChild(s); }
   })();
 
@@ -130,21 +150,31 @@
     return '<a href="'+url(item.href)+'"'+cur(item.page)+'>'+esc(item.label)+'</a>';
   }).join('');
 
-  /* ---- build language switcher ---- */
-  var langs = CONFIG.languages, inlineN = CONFIG.langInlineCount || 2;
-  var langInline = langs.slice(0, inlineN).map(function(l, i){
+  /* ---- build language switcher ----
+     Robust to any number of languages: with 1 or 2 languages (or up to
+     langInlineCount) the codes show inline with no dropdown; the "more"
+     menu only appears when there are extra languages beyond the inline ones. */
+  var langs = CONFIG.languages || [], inlineN = CONFIG.langInlineCount || 2;
+  var inlineLangs = langs.slice(0, inlineN);
+  var moreLangs = langs.slice(inlineN);
+  var langInline = inlineLangs.map(function(l, i){
     return '<a href="'+url(l.href)+'"'+(i===0?' class="sbtw-active"':'')+'>'+esc(l.code)+'</a>';
   }).join('<span class="sbtw-sep">/</span>');
-  var langMore = langs.slice(inlineN).map(function(l){
-    return '<a href="'+url(l.href)+'">'+esc(l.code)+' <span>'+esc(l.name)+'</span></a>';
-  }).join('');
-  var langToggle =
-    '<div class="sbtw-lang-toggle">'+ langInline +'<span class="sbtw-sep">/</span>'+
-      '<div class="sbtw-lang-more">'+
-        '<span class="sbtw-lang-more-btn" aria-label="Other languages"><i class="sbtw-chev"></i></span>'+
-        '<div class="sbtw-lang-menu">'+ langMore +'</div>'+
-      '</div>'+
-    '</div>';
+  var langToggle;
+  if(moreLangs.length){
+    var langMore = moreLangs.map(function(l){
+      return '<a href="'+url(l.href)+'">'+esc(l.code)+' <span>'+esc(l.name)+'</span></a>';
+    }).join('');
+    langToggle =
+      '<div class="sbtw-lang-toggle">'+ langInline +'<span class="sbtw-sep">/</span>'+
+        '<div class="sbtw-lang-more">'+
+          '<span class="sbtw-lang-more-btn" aria-label="Other languages"><i class="sbtw-chev"></i></span>'+
+          '<div class="sbtw-lang-menu">'+ langMore +'</div>'+
+        '</div>'+
+      '</div>';
+  } else {
+    langToggle = '<div class="sbtw-lang-toggle">'+ langInline +'</div>';
+  }
 
   var header =
   '<header id="hdr">'+
