@@ -46,6 +46,12 @@ if (isset($map[$accommodation_type])) {
     $need_str = ((int)$total_rooms > 1) ? $map[$accommodation_type]['plur'] : $map[$accommodation_type]['sing'];
 }
 $need_str = ucfirst($need_str !== '' ? $need_str : 'Houses');
+
+// "What do you Sell?" — etichetta scelta nel plugin (ha la precedenza)
+$sell_label = get_option('syncbooking_sell_label', '');
+if ($sell_label !== '') {
+    $need_str = $sell_label;
+}
 ?>
 <div class="sb-bookbar">
   <form class="sb-bar" id="syncbooking_bar_form" method="get" action="#">

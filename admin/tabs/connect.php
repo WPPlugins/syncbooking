@@ -353,7 +353,7 @@ if ( $new_status !== $old_status ) {
                 $sb_models = array(
                     'theme01' => array(($lang==='it'?'Modello 1 — Rosso Caldo':'Model 1 — Warm Red'),  '#8a463f', '#a8645a', '#b47e6e'),
                     'theme02' => array(($lang==='it'?'Modello 2 — Oro Tenue':'Model 2 — Soft Gold'),   '#a98c5b', '#bca06f', '#b18a5f'),
-                    'theme03' => array(($lang==='it'?'Modello 3 — Oro Oliva':'Model 3 — Olive Gold'),  '#9c8a52', '#b3a468', '#a99a63'),
+                    'theme03' => array(($lang==='it'?'Modello 3 — Oro (alt)':'Model 3 — Soft Gold (alt)'),  '#a98c5b', '#bca06f', '#b18a5f'),
                 );
                 foreach ($sb_models as $key => $m) :
                     $active = ($sb_cm === $key);
@@ -446,6 +446,31 @@ if ( $new_status !== $old_status ) {
                     </script>
                 </div>
                 <?php endif; ?>
+            </div>
+
+            <!-- 🟢 Card: What do you Sell? (etichetta del campo nella barra) -->
+            <div class="syncbooking-card jetpack-style">
+                <h3>What do you Sell?</h3>
+                <p><?php echo ($lang === 'it')
+                    ? 'Scegli l\'etichetta del campo struttura mostrata nella barra di prenotazione (es. Houses, Rooms, Masseria…).'
+                    : 'Choose the label for the structure field shown in the booking bar (e.g. Houses, Rooms, Masseria…).'; ?></p>
+                <?php
+                $sell = get_option('syncbooking_sell_label', '');
+                $sell_opts = array(
+                    ''         => ($lang === 'it' ? 'Automatico (dal tipo struttura)' : 'Automatic (from structure type)'),
+                    'Houses'   => 'Houses',
+                    'Rooms'    => 'Rooms',
+                    'Masseria' => 'Masseria',
+                    'House'    => 'House',
+                    'Room'     => 'Room',
+                    'Villa'    => 'Villa',
+                );
+                ?>
+                <select onchange="location.href='?page=syncbooking-settings&amp;syncbooking_sell='+encodeURIComponent(this.value);" style="max-width:340px;">
+                    <?php foreach ($sell_opts as $val => $label) : ?>
+                    <option value="<?php echo esc_attr($val); ?>" <?php selected($sell, $val); ?>><?php echo esc_html($label); ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>

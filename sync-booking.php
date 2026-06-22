@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.58.0
+Version: 1.59.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.58.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.59.0" );
 
 global $syncbooking_structure_data;
 
@@ -196,10 +196,11 @@ function syncbooking_save_custom_colors() {
  * ============================================================ */
 if ( ! function_exists( 'syncbooking_color_palettes' ) ) {
     function syncbooking_color_palettes() {
+        $bar = array('barBg' => '#8a463f', 'barLabel' => '#e7bdb3', 'barText' => '#ffffff', 'barSubmitBg' => '#73362f', 'barSubmitText' => '#ffffff', 'barSubmitHover' => '#5e2a24');
         return array(
-            'theme01' => array('label' => 'Model 1 — Warm Red',  'pageBg' => '#f6f2ea', 'surface' => '#fbf8f2', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e6dfd2', 'primary' => '#8a463f', 'primaryDeep' => '#73362f', 'primarySoft' => '#a8645a', 'rose' => '#b47e6e', 'gold' => '#a98c5b'),
-            'theme02' => array('label' => 'Model 2 — Soft Gold',  'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e3dbcf', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#a98c5b', 'gold' => '#a98c5b'),
-            'theme03' => array('label' => 'Model 3 — Olive Gold', 'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#9c8a52', 'primaryDeep' => '#7e7142', 'primarySoft' => '#b3a468', 'rose' => '#a99a63', 'gold' => '#a98c5b'),
+            'theme01' => array_merge(array('label' => 'Model 1 — Warm Red',  'pageBg' => '#f6f2ea', 'surface' => '#fbf8f2', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e6dfd2', 'primary' => '#8a463f', 'primaryDeep' => '#73362f', 'primarySoft' => '#a8645a', 'rose' => '#b47e6e', 'gold' => '#a98c5b'), $bar),
+            'theme02' => array_merge(array('label' => 'Model 2 — Soft Gold',  'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $bar),
+            'theme03' => array_merge(array('label' => 'Model 3 — Soft Gold (alt)', 'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $bar),
         );
     }
 }
@@ -418,7 +419,14 @@ function syncbooking_settings_page() {
     // Site Colors: scelta del modello palette (theme01|theme02|theme03)
     if ( isset($_GET['syncbooking_color_model']) && current_user_can('manage_options') ) {
         $m = sanitize_text_field( wp_unslash($_GET['syncbooking_color_model']) );
-        update_option( 'syncbooking_color_model', in_array($m, array('theme01','theme02','theme03'), true) ? $m : 'theme01' );
+        update_option( 'syncbooking_color_model', in_array($m, array('theme01','theme02','theme03','custom'), true) ? $m : 'theme01' );
+    }
+
+    // "What do you Sell?" — etichetta del campo struttura nella barra
+    if ( isset($_GET['syncbooking_sell']) && current_user_can('manage_options') ) {
+        $sell_allowed = array('Houses', 'Rooms', 'Masseria', 'House', 'Room', 'Villa');
+        $sv = sanitize_text_field( wp_unslash($_GET['syncbooking_sell']) );
+        update_option( 'syncbooking_sell_label', in_array($sv, $sell_allowed, true) ? $sv : '' );
     }
 
     // Ottieni le istruzioni tradotte

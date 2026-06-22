@@ -120,5 +120,12 @@ $api_retrivedata = $structure_data['api_retrivedata'] ?? '';
 <script>window.SBTW_CONFIG = <?php echo wp_json_encode($sbtw_config); ?>;</script>
 <?php endif; ?>
 <script src="<?php echo esc_url($sb_site_js); ?>"></script>
+<script>
+(function(){
+  var home = <?php echo wp_json_encode(home_url('/')); ?>;
+  function fix(){ document.querySelectorAll('#hdr .sbtw-logo, footer .sbtw-logo').forEach(function(a){ a.setAttribute('href', home); }); }
+  fix(); setTimeout(fix, 60);
+})();
+</script>
 </body>
 </html>
