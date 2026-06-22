@@ -46,21 +46,25 @@ function syncbooking_enqueue_bar_assets() {
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_totalRooms', $totalRooms);
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_ajax_url', admin_url('admin-ajax.php?action=syncbooking_get_booking_page'));
 
-        // Variabili colore brand (la barra le usa per il proprio tema)
-        if (!empty($website_data)) {
-            $brand_primary          = sanitize_hex_color($website_data['brand_primary'] ?? '#a55c5b');
-            $brand_secondary        = sanitize_hex_color($website_data['brand_secondary'] ?? '#ffffff');
-            $menu_button_link_color = sanitize_hex_color($website_data['menu_button_link_color'] ?? '#333333');
+        // Colori barra: segue la palette "Site Colors" scelta nel plugin (non più i colori esterni)
+        $pal     = function_exists('syncbooking_color_palette') ? syncbooking_color_palette() : array();
+        $primary = sanitize_hex_color($pal['primary'] ?? '#8a463f') ?: '#8a463f';
+        $deep    = sanitize_hex_color($pal['primaryDeep'] ?? '#73362f') ?: '#73362f';
+        $ink     = sanitize_hex_color($pal['ink'] ?? '#2b2723') ?: '#2b2723';
+        $muted   = sanitize_hex_color($pal['muted'] ?? '#7d7468') ?: '#7d7468';
+        $line    = sanitize_hex_color($pal['line'] ?? '#e6dfd2') ?: '#e6dfd2';
 
-            $css = ":root{"
-                 . "--syncbooking_maincolor:{$brand_primary};"
-                 . "--syncbooking_textcolor:{$brand_secondary};"
-                 . "--syncbooking_buttoncolor:{$menu_button_link_color};"
-                 . "--syncbooking_barfont:{$brand_secondary};"
-                 . "}";
+        $css = ".sb-bookbar{"
+             . "--syncbooking_maincolor:{$primary};"
+             . "--syncbooking_barfont:#ffffff;"
+             . "--sb-bar-bg:{$primary};"
+             . "--sb-bar-deep:{$deep};"
+             . "--sb-ink:{$ink};"
+             . "--sb-muted:{$muted};"
+             . "--sb-line:{$line};"
+             . "}";
 
-            wp_add_inline_style('syncbooking-bar', $css);
-        }
+        wp_add_inline_style('syncbooking-bar', $css);
     }
 }
 add_action( 'wp_enqueue_scripts', 'syncbooking_enqueue_bar_assets' );

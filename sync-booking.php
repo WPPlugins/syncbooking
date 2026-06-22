@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.55.0
+Version: 1.56.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.55.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.56.0" );
 
 global $syncbooking_structure_data;
 
@@ -183,6 +183,51 @@ function syncbooking_save_custom_colors() {
     update_option( 'syncbooking_color_model', 'custom' );
     wp_safe_redirect( admin_url( 'admin.php?page=syncbooking-settings' ) );
     exit;
+}
+
+/* ============================================================
+ *  PALETTE "Site Colors" — definite qui (file caricato OVUNQUE)
+ *  così sono disponibili anche per la barra in homepage.
+ *  (Le stesse funzioni guardate in common_functions.php restano
+ *   inattive perché questo file viene caricato prima.)
+ * ============================================================ */
+if ( ! function_exists( 'syncbooking_color_palettes' ) ) {
+    function syncbooking_color_palettes() {
+        return array(
+            'theme01' => array('label' => 'Model 1 — Warm Red',  'pageBg' => '#f6f2ea', 'surface' => '#fbf8f2', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e6dfd2', 'primary' => '#8a463f', 'primaryDeep' => '#73362f', 'primarySoft' => '#a8645a', 'rose' => '#b47e6e', 'gold' => '#a98c5b'),
+            'theme02' => array('label' => 'Model 2 — Soft Gold',  'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e3dbcf', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#a98c5b', 'gold' => '#a98c5b'),
+            'theme03' => array('label' => 'Model 3 — Olive Gold', 'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#9c8a52', 'primaryDeep' => '#7e7142', 'primarySoft' => '#b3a468', 'rose' => '#a99a63', 'gold' => '#a98c5b'),
+        );
+    }
+}
+if ( ! function_exists( 'syncbooking_color_palette' ) ) {
+    function syncbooking_color_palette() {
+        $model = get_option( 'syncbooking_color_model', 'theme01' );
+        if ( $model === 'custom' ) {
+            $c = get_option( 'syncbooking_color_custom', array() );
+            if ( is_array( $c ) && ! empty( $c['primary'] ) ) { return $c; }
+            $model = 'theme01';
+        }
+        $p = syncbooking_color_palettes();
+        $c = $p[ $model ] ?? $p['theme01'];
+        unset( $c['label'] );
+        return $c;
+    }
+}
+if ( ! function_exists( 'syncbooking_color_css' ) ) {
+    function syncbooking_color_css() {
+        $c = syncbooking_color_palette();
+        $map = array(
+            'pageBg' => '--bg', 'surface' => '--surface', 'ink' => '--ink', 'muted' => '--muted', 'line' => '--line',
+            'primary' => '--green', 'primaryDeep' => '--green-deep', 'primarySoft' => '--green-soft',
+            'rose' => '--rose', 'gold' => '--gold',
+        );
+        $css = '';
+        foreach ( $map as $k => $var ) {
+            if ( ! empty( $c[ $k ] ) ) { $css .= $var . ':' . $c[ $k ] . ';'; }
+        }
+        return $css ? ':root{' . $css . '}' : '';
+    }
 }
 
 /* ============================================================
