@@ -255,7 +255,7 @@ if (!empty($st)) {
 
     <!-- ===== SELECT ACCOMMODATION ===== -->
     <section class="bk-section">
-          <h2 class="bk-h2">Select your accommodation</h2>
+          <h2 class="bk-h2" id="bk-rooms-title"><?php echo empty($rooms) ? 'No accommodation available' : 'Select your accommodation'; ?></h2>
           <div id="bk-rooms">
           <?php if (!empty($rooms)) : foreach ($rooms as $r) :
             $r_svgs   = array_slice($r['services'] ?? [], 0, 5);
@@ -567,6 +567,7 @@ if (!empty($st)) {
     var av = data && data.availability ? (data.availability.available_rooms||[]) : [];
     var dict = (data && data.services_dictionary) || {};
     var pg = document.getElementById('bk-page'); if(pg) pg.setAttribute('data-empty', av.length ? '0' : '1');
+    var tt = document.getElementById('bk-rooms-title'); if(tt) tt.textContent = av.length ? 'Select your accommodation' : 'No accommodation available';
     if(!av.length){ bkRooms.innerHTML='<p class="bk-lead">No accommodation available for the selected dates.</p>'; return; }
     bkRooms.innerHTML = av.map(function(r){
       var svcs=(r.services||[]).slice(0,5).map(function(id){ return (dict[id]&&dict[id].svg)||''; }).join('');

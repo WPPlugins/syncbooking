@@ -2,90 +2,87 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.60.0
+Stable tag: 1.61.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
 License URI: http://www.gnu.org/licenses/gpl-2.0.html  
 
-SyncBooking simplifies hotel and BNB reservations with a real-time availability calendar and WooCommerce integration.
+SyncBooking turns your WordPress site into a direct-booking website: a floating booking bar, a self-contained booking page with real-time availability, and a booking-management page. Availability, rooms, prices, page content and design come from your SyncBooking account; guests complete the reservation on the SyncBooking checkout.
 
 == Description ==
 
-SyncBooking simplifies hotel and BNB reservations with a real-time availability calendar and WooCommerce integration.
+SyncBooking turns your WordPress site into a direct-booking website: a floating booking bar, a self-contained booking page with real-time availability, and a booking-management page. Availability, rooms, prices, page content and design come from your SyncBooking account; guests complete the reservation on the SyncBooking checkout.
 
 == External Services ==
 
-This plugin connects to external services to validate API keys, retrieve booking data, render UI assets and provide media functionality.
+This plugin connects to the SyncBooking service to validate the API key, fetch availability and page content, complete the booking, and to load the booking-page fonts and map.
 
-1. **SyncBooking API**  
-   Used to send email reminders or retrieve booking details.  
+1. **SyncBooking Availability API**
+   * **What**: returns available rooms, prices and the booking-page content as JSON
+   * **Data sent**: structure id, selected dates, number of houses/rooms and guests, language
+   * **When**: when the booking page loads and on each search
+   * **Where**: `https://booking.syncbooking.com/api-search`
+   * **Provider**: SyncBooking.com — Terms <https://syncbooking.com/terms> · Privacy <https://syncbooking.com/privacy>
 
-   * **What**: API service to send messages or retrieve bookings  
-   * **Data sent**: User email address and booking code  
-   * **When**: When a user clicks the “Send Email” or “Retrieve Booking” button  
-   * **Where**: `https://booking.syncbooking.com/api-send-email/`  
-   * **Provider**: SyncBooking.com  
-   * **Terms**: <https://syncbooking.com/terms>  
-   * **Privacy**: <https://syncbooking.com/privacy>  
+2. **SyncBooking Email API**
+   * **What**: emails the reservation details to the guest
+   * **Data sent**: guest email address and booking code
+   * **When**: when the guest requests their booking on the "Manage booking" page
+   * **Where**: `https://booking.syncbooking.com/api-send-email/`
+   * **Provider**: SyncBooking.com
 
-2. **Webflow Fonts**  
-   Loads UI font resources (base64-embedded) exported from Webflow.  
+3. **SyncBooking Checkout**
+   * **What**: page where the guest completes the reservation
+   * **Data sent**: selected room id, dates and price (in the redirect URL)
+   * **When**: when the guest clicks "Select offer"
+   * **Where**: `https://booking.syncbooking.com/cart/`
+   * **Provider**: SyncBooking.com
 
-   * **What**: Font files only (no user data)  
-   * **Data sent**: None – fonts are embedded locally  
-   * **When**: On pages using Webflow-styled components  
-   * **Provider**: Webflow Inc.  
-   * **Terms**: <https://webflow.com/legal/terms>  
-   * **Privacy**: <https://webflow.com/legal/privacy>  
+4. **SyncBooking Account / API key**
+   * **What**: validates the API key and links the site to the structure
+   * **Data sent**: site URL and API key
+   * **When**: when connecting the plugin (Connect tab)
+   * **Where**: `https://admin.syncbooking.com`
+   * **Provider**: SyncBooking.com
 
-3. **Cloudflare Turnstile**  
-   Provides CAPTCHA protection for forms built with Webflow components.  
+5. **SyncBooking Theme Assets**
+   * **What**: downloads the booking-page CSS/JS into `uploads/` (images excluded)
+   * **Data sent**: none (a file download)
+   * **When**: from the "Theme Assets" page and on a twice-daily automatic check
+   * **Where**: `https://syncbooking.com/clone-theme/theme-01/assets.zip`
+   * **Provider**: SyncBooking.com
 
-   * **What**: CAPTCHA JavaScript (`https://challenges.cloudflare.com/turnstile/v0/api.js`)  
-   * **Data sent**: IP address and browser metadata for anti-bot analysis  
-   * **When**: When a form protected by Turnstile is displayed or submitted  
-   * **Provider**: Cloudflare Inc.  
-   * **Terms**: <https://www.cloudflare.com/terms/>  
-   * **Privacy**: <https://www.cloudflare.com/privacypolicy/>  
+6. **Google Fonts**
+   * **What**: loads the booking-page fonts (Cormorant Garamond + Jost)
+   * **Data sent**: none (font files; the visitor's browser requests them)
+   * **When**: on the booking, manage and booking-bar pages
+   * **Where**: `https://fonts.googleapis.com`
+   * **Provider**: Google LLC — Terms <https://policies.google.com/terms> · Privacy <https://policies.google.com/privacy>
 
-4. **Google IMA SDK**  
-   Enables ad-supported video playback inside the bundled Plyr player.  
+7. **Google Maps (embed)**
+   * **What**: shows the property location in an embedded map
+   * **Data sent**: the property coordinates (no visitor data sent by the plugin)
+   * **When**: in the "Location & Arrival" section of the booking page
+   * **Where**: `https://www.google.com/maps`
+   * **Provider**: Google LLC
 
-   * **What**: Loads ad SDK script (`https://imasdk.googleapis.com/js/sdkloader/ima3.js`)  
-   * **Data sent**: IP address and basic interaction data when videos are played  
-   * **When**: Only when a video using IMA ads is loaded or played  
-   * **Provider**: Google LLC  
-   * **Terms**: <https://policies.google.com/terms>  
-   * **Privacy**: <https://policies.google.com/privacy>  
-
-These services are essential for core plugin features.  
-No personal data is transmitted unless triggered by explicit user actions (e.g., submitting a form or playing a video).
+No personal data is transmitted unless triggered by an explicit user action (searching availability, requesting a booking by email, or proceeding to checkout).
 
 == Source Code ==
 
-This plugin bundles both custom and third-party JavaScript files.  
-For compliance with WordPress.org guidelines, the original (non-minified) source is included or referenced.
+All JavaScript shipped with this plugin is custom and provided as readable (non-minified) source.
 
-**Third-party library**
+* `php/bar-sync/js/bar.js` – booking bar: date-range calendar and submit. Custom, readable.
+* `php/theme-sync/js/theme01-site.js` – booking-page header/footer, lightbox and interactions; used as a local fallback for the site script downloaded from the SyncBooking theme. Readable.
+* The booking and manage page scripts (date picker, modal, AJAX search, checkout redirect) are inline in the page templates and fully readable.
 
-* `php/theme-sync/js/webfont.js` → Web Font Loader v1.6.26  
-  * License: Apache 2.0 (see file header)  
-
-**Webflow-generated assets**
-
-* `php/theme-sync/js/webflow.js` & `php/theme-sync/js/webflow-touch.js`
-  * Exported from Webflow.com
-  * Original versions: `webflow-uncompressed.js`, `webflow-touch-uncompressed.js`
-
-**Custom scripts**
-
-* `php/bar-sync/js/bar.js` – booking bar (date-range calendar + submit), custom, not minified.
-
-No build tools (npm, webpack, etc.) are required to use or extend this plugin.
-Developers may edit the provided readable source files directly.
+No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.61.0 =
+* When a search returns no availability the section heading now reads "No accommodation available" (instead of "Select your accommodation"). Updated the readme description, External Services and Source Code sections to match the current plugin (removed the no-longer-used Webflow fonts, Cloudflare Turnstile and Google IMA references; documented the SyncBooking availability/email/checkout APIs, theme-assets download, Google Fonts and Maps).
 
 = 1.60.0 =
 * Booking page now only shows the accommodation area after an actual search: opening the page with no request shows just the search bar and gallery (no "Select your accommodation", info sections or sidebar). When a search returns no availability, only the "No accommodation available" message is shown — the amenities/location/surroundings/good-to-know/offers sections and the support sidebar are hidden (both server-side and after an AJAX search).
