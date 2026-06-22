@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.59.0
+Stable tag: 1.60.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.60.0 =
+* Booking page now only shows the accommodation area after an actual search: opening the page with no request shows just the search bar and gallery (no "Select your accommodation", info sections or sidebar). When a search returns no availability, only the "No accommodation available" message is shown — the amenities/location/surroundings/good-to-know/offers sections and the support sidebar are hidden (both server-side and after an AJAX search).
 
 = 1.59.0 =
 * Fix: the "Custom" colour model can now actually be activated (it was being reset to Model 1). The 3 fixed models now use the exact colours of their themes, including the bar colour. Fix: the header/footer logo on the booking and manage pages now links to the site home instead of a non-existent home.html. New "What do you Sell?" admin setting to choose the bar's structure-field label (Houses, Rooms, Masseria, House, Room, Villa).

@@ -247,7 +247,8 @@ if (!empty($st)) {
 </div>
 <?php endif; ?>
 
-<div class="bk-page">
+<?php $has_search = !empty($_GET['syncbooking_arrive']); if ($has_search) : ?>
+<div class="bk-page" id="bk-page" data-empty="<?php echo empty($rooms) ? '1' : '0'; ?>">
   <div class="sbtw-wrap">
     <div class="bk-layout">
       <div class="bk-layout-main">
@@ -288,11 +289,12 @@ if (!empty($st)) {
         </div>
           </div>
           <?php endforeach; else : ?>
-          <p class="bk-lead">Select your dates and guests, then click Search to see available accommodation.</p>
+          <p class="bk-lead">No accommodation available for the selected dates.</p>
           <?php endif; ?>
           </div>
     </section>
 
+    <div id="bk-extra">
     <!-- ===== ALL ACCOMMODATION INCLUDE ===== -->
     <?php if (!empty($inc['service_ids'])) : ?>
     <section class="bk-section">
@@ -416,9 +418,10 @@ if (!empty($st)) {
     </section>
     <?php endif; ?>
 
+      </div><!-- /bk-extra -->
       </div><!-- /bk-layout-main -->
 
-      <aside class="bk-layout-side">
+      <aside class="bk-layout-side" id="bk-side">
         <div class="bk-support">
           <span class="sbtw-overline">Customer Support</span>
           <div class="bk-support-mgr">
@@ -443,6 +446,8 @@ if (!empty($st)) {
 
   </div>
 </div>
+<style>#bk-page[data-empty="1"] #bk-extra,#bk-page[data-empty="1"] #bk-side{display:none!important;}#bk-page[data-empty="1"] .bk-layout{grid-template-columns:1fr!important;}</style>
+<?php endif; ?>
 
 <!-- ===== MODAL ===== -->
 <div class="bk-modal" id="bk-modal" hidden>
@@ -561,6 +566,7 @@ if (!empty($st)) {
   function renderRooms(data){
     var av = data && data.availability ? (data.availability.available_rooms||[]) : [];
     var dict = (data && data.services_dictionary) || {};
+    var pg = document.getElementById('bk-page'); if(pg) pg.setAttribute('data-empty', av.length ? '0' : '1');
     if(!av.length){ bkRooms.innerHTML='<p class="bk-lead">No accommodation available for the selected dates.</p>'; return; }
     bkRooms.innerHTML = av.map(function(r){
       var svcs=(r.services||[]).slice(0,5).map(function(id){ return (dict[id]&&dict[id].svg)||''; }).join('');
