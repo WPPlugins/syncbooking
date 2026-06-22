@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.56.0
+Stable tag: 1.57.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.57.0 =
+* Site Colors: the 3 built-in models are fixed presets and the "Custom Model" is now a separate option — its colour editor only appears once Custom is activated, so the preset models can't be altered by mistake.
 
 = 1.56.0 =
 * Fix: the floating booking bar (on the homepage and other pages) now follows the selected "Site Colors" palette too. Previously the bar kept the old remote brand colour. The palette helpers are now available site-wide so the bar background, the Search button, the calendar and the neutral tones all match the chosen model/custom colours.

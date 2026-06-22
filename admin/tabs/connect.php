@@ -346,8 +346,8 @@ if ( $new_status !== $old_status ) {
             <div class="syncbooking-card jetpack-style">
                 <h3><?php echo ($lang === 'it') ? 'Colori del Sito' : 'Site Colors'; ?></h3>
                 <p><?php echo ($lang === 'it')
-                    ? 'Scegli uno dei 3 modelli di colore per le pagine di Booking e Manage.'
-                    : 'Choose one of the 3 colour models for the Booking and Manage pages.'; ?></p>
+                    ? 'Scegli uno dei 3 modelli FISSI, oppure attiva il Modello Personalizzato per impostare ogni colore. Vale per Booking, Manage e la barra di prenotazione.'
+                    : 'Pick one of the 3 FIXED models, or activate the Custom Model to set every colour yourself. Applies to Booking, Manage and the booking bar.'; ?></p>
                 <?php
                 $sb_cm = get_option('syncbooking_color_model', 'theme01');
                 $sb_models = array(
@@ -385,10 +385,26 @@ if ( $new_status !== $old_status ) {
                     'gold'        => array('en' => 'Gold detail',     'it' => 'Dettaglio oro',        'hint' => ($lang==='it'?'Dettaglio oro occasionale':'Occasional gold detail colour'),        'def' => '#a98c5b'),
                 );
                 ?>
-                <div style="border:2px solid <?php echo $sb_cm === 'custom' ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;padding:12px 14px;max-width:440px;margin-top:4px;">
+                <?php $custom_active = ($sb_cm === 'custom');
+                $sw = ($custom_active && !empty($sb_custom)) ? $sb_custom : array('primary' => '#a98c5b', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f'); ?>
+                <!-- riga selezionabile: Modello Custom (separato dai preset fissi) -->
+                <a href="?page=syncbooking-settings&amp;syncbooking_color_model=custom"
+                   style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $custom_active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                    <span style="display:inline-flex;gap:4px;">
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['primary'] ?? '#a98c5b'); ?>;"></span>
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['primarySoft'] ?? '#bca06f'); ?>;"></span>
+                        <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['rose'] ?? '#b18a5f'); ?>;"></span>
+                    </span>
                     <b><?php echo ($lang==='it'?'Modello Personalizzato':'Custom Model'); ?></b>
-                    <?php if ($sb_cm === 'custom') : ?><span style="color:#2271b1;font-weight:600;margin-left:8px;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
-                    <div id="sbk-custom-colors" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;">
+                    <?php if ($custom_active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span>
+                    <?php else : ?><span style="margin-left:auto;color:#888;font-size:12px;"><?php echo ($lang==='it'?'attiva per modificare':'activate to edit'); ?></span><?php endif; ?>
+                </a>
+
+                <?php if ($custom_active) : ?>
+                <!-- editor colori: visibile SOLO quando il Custom è attivo -->
+                <div style="border:1px solid #e0e0e0;border-radius:8px;padding:14px;max-width:560px;margin:0 0 8px 0;background:#fafafa;">
+                    <p style="margin:0 0 10px;font-size:12px;color:#555;"><?php echo ($lang==='it'?'Personalizza ogni colore, poi salva.':'Customize every colour, then save.'); ?></p>
+                    <div id="sbk-custom-colors" style="display:flex;flex-wrap:wrap;gap:12px;">
                         <?php foreach ($cf as $k => $meta) : $val = isset($sb_custom[$k]) ? $sb_custom[$k] : ''; ?>
                         <label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;width:84px;" title="<?php echo esc_attr($meta['hint']); ?>">
                             <span style="text-align:center;line-height:1.2;"><?php echo esc_html($lang === 'it' ? $meta['it'] : $meta['en']); ?></span>
@@ -408,6 +424,7 @@ if ( $new_status !== $old_status ) {
                     }
                     </script>
                 </div>
+                <?php endif; ?>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>
