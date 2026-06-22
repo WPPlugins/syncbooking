@@ -46,7 +46,7 @@ function syncbooking_enqueue_bar_assets() {
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_totalRooms', $totalRooms);
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_ajax_url', admin_url('admin-ajax.php?action=syncbooking_get_booking_page'));
 
-        // Colori barra: segue la palette "Site Colors" scelta nel plugin (non più i colori esterni)
+        // Colori barra: seguono la palette "Site Colors" (Custom override o derivati dal primario)
         $pal     = function_exists('syncbooking_color_palette') ? syncbooking_color_palette() : array();
         $primary = sanitize_hex_color($pal['primary'] ?? '#8a463f') ?: '#8a463f';
         $deep    = sanitize_hex_color($pal['primaryDeep'] ?? '#73362f') ?: '#73362f';
@@ -54,15 +54,21 @@ function syncbooking_enqueue_bar_assets() {
         $muted   = sanitize_hex_color($pal['muted'] ?? '#7d7468') ?: '#7d7468';
         $line    = sanitize_hex_color($pal['line'] ?? '#e6dfd2') ?: '#e6dfd2';
 
+        // variabili granulari della barra (impostabili da Custom; altrimenti derivate)
+        $barBg   = sanitize_hex_color($pal['barBg'] ?? '')         ?: $primary;
+        $barText = sanitize_hex_color($pal['barText'] ?? '')       ?: '#ffffff';
+        $subBg   = sanitize_hex_color($pal['barSubmitBg'] ?? '')   ?: $deep;
+        $subTxt  = sanitize_hex_color($pal['barSubmitText'] ?? '') ?: '#ffffff';
+        $subHov  = sanitize_hex_color($pal['barSubmitHover'] ?? '')?: $deep;
+        $barLbl  = sanitize_hex_color($pal['barLabel'] ?? '')      ?: '';
+
         $css = ".sb-bookbar{"
-             . "--syncbooking_maincolor:{$primary};"
-             . "--syncbooking_barfont:#ffffff;"
-             . "--sb-bar-bg:{$primary};"
-             . "--sb-bar-deep:{$deep};"
-             . "--sb-ink:{$ink};"
-             . "--sb-muted:{$muted};"
-             . "--sb-line:{$line};"
-             . "}";
+             . "--syncbooking_maincolor:{$barBg};--syncbooking_barfont:{$barText};"
+             . "--sb-bar-bg:{$barBg};--sb-bar-text:{$barText};"
+             . "--sb-submit-bg:{$subBg};--sb-submit-text:{$subTxt};--sb-submit-hover:{$subHov};"
+             . "--sb-ink:{$ink};--sb-muted:{$muted};--sb-line:{$line};";
+        if ($barLbl) { $css .= "--sb-bar-label:{$barLbl};"; }
+        $css .= "}";
 
         wp_add_inline_style('syncbooking-bar', $css);
     }

@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.57.0
+Version: 1.58.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.57.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.58.0" );
 
 global $syncbooking_structure_data;
 
@@ -173,7 +173,10 @@ function syncbooking_save_custom_colors() {
     if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'syncbooking_custom_colors' ) ) {
         wp_die( 'Not allowed' );
     }
-    $keys = array( 'primary', 'primaryDeep', 'primarySoft', 'rose', 'gold', 'pageBg', 'surface', 'ink', 'muted', 'line' );
+    $keys = array(
+        'primary', 'primaryDeep', 'primarySoft', 'rose', 'gold', 'pageBg', 'surface', 'ink', 'muted', 'line', 'headerText', 'footerBg', 'footerText',
+        'barBg', 'barLabel', 'barText', 'barSubmitBg', 'barSubmitText', 'barSubmitHover',
+    );
     $custom = array();
     foreach ( $keys as $k ) {
         $v = isset( $_POST['c'][ $k ] ) ? sanitize_hex_color( wp_unslash( $_POST['c'][ $k ] ) ) : '';
@@ -221,6 +224,7 @@ if ( ! function_exists( 'syncbooking_color_css' ) ) {
             'pageBg' => '--bg', 'surface' => '--surface', 'ink' => '--ink', 'muted' => '--muted', 'line' => '--line',
             'primary' => '--green', 'primaryDeep' => '--green-deep', 'primarySoft' => '--green-soft',
             'rose' => '--rose', 'gold' => '--gold',
+            'headerText' => '--sbtw-header-text', 'footerBg' => '--sbtw-footer-bg', 'footerText' => '--sbtw-footer-text',
         );
         $css = '';
         foreach ( $map as $k => $var ) {

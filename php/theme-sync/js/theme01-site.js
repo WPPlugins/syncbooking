@@ -48,7 +48,15 @@
       /* — Header / footer text (empty = inherit the palette default) — */
       headerText:  "",          // desktop nav link colour (default: warm cream)
       footerBg:    "",          // footer background (default: primary)
-      footerText:  ""           // footer text colour (default: soft rose)
+      footerText:  "",          // footer text colour (default: soft rose)
+
+      /* — Bottom booking bar (home-with-bar) — */
+      barBg:          "#8a463f",  // bar background behind the fields
+      barLabel:       "#e7bdb3",  // field labels: Arrival→Departure, Houses, Guests, Kids
+      barText:        "#ffffff",  // input/select values (dates, numbers)
+      barSubmitBg:    "#73362f",  // "Check availability" button background
+      barSubmitText:  "#ffffff",  // "Check availability" button text
+      barSubmitHover: "#5e2a24"   // "Check availability" button hover background
     },
 
     /* ---- Main navigation (order matters) ----
@@ -122,7 +130,9 @@
       pageBg:'--bg', surface:'--surface', ink:'--ink', muted:'--muted', line:'--line',
       primary:'--green', primaryDeep:'--green-deep', primarySoft:'--green-soft',
       rose:'--rose', gold:'--gold',
-      headerText:'--sbtw-header-text', footerBg:'--sbtw-footer-bg', footerText:'--sbtw-footer-text'
+      headerText:'--sbtw-header-text', footerBg:'--sbtw-footer-bg', footerText:'--sbtw-footer-text',
+      barBg:'--sb-bar-bg', barLabel:'--sb-bar-label', barText:'--sb-bar-text',
+      barSubmitBg:'--sb-submit-bg', barSubmitText:'--sb-submit-text', barSubmitHover:'--sb-submit-hover'
     }, css = '';
     for(var k in map){
       if(c[k]){ var v = [].concat(map[k]); for(var i=0;i<v.length;i++){ css += v[i]+':'+c[k]+';'; } }
@@ -335,6 +345,15 @@
     btn.addEventListener('click', function(){
       var first = btn.closest('.sbtw-mosaic').querySelector('img[data-lightbox]');
       openAt(Math.max(0, imgs.indexOf(first)));
+    });
+  });
+  // booking page: "All Photos" (room) + gallery grid button open the lightbox
+  document.querySelectorAll('.bk-room-allphotos, .bk-gallery-allbtn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      var scope = btn.closest('.bk-room-media') || btn.closest('.bk-gallery-grid') || document;
+      var first = scope.querySelector('img[data-lightbox]');
+      openAt(first ? Math.max(0, imgs.indexOf(first)) : 0);
     });
   });
   lb.querySelector('.sbtw-lx-close').addEventListener('click', function(){ lb.classList.remove('sbtw-open'); });

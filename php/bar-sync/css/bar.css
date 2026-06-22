@@ -18,6 +18,12 @@
   --sb-bar-bg:var(--syncbooking_maincolor, #8a463f);
   --sb-bar-fg:var(--syncbooking_barfont, #ffffff);
   --sb-bar-fg-soft:rgba(255,255,255,.72);
+  /* granular bar colours (override via palette; fallback ai precedenti) */
+  --sb-bar-label:var(--sb-bar-fg-soft);
+  --sb-bar-text:var(--sb-bar-fg);
+  --sb-submit-bg:var(--sb-bar-bg);
+  --sb-submit-text:var(--sb-bar-fg);
+  --sb-submit-hover:#5e2a24;
 
   position:fixed;left:50%;transform:translateX(-50%);bottom:0;
   width:min(1060px,100vw);z-index:2147483000;
@@ -39,12 +45,12 @@
 }
 .sb-bookbar .sb-title{
   font-family:var(--sb-sans);font-size:9.5px;font-weight:500;
-  letter-spacing:.18em;text-transform:uppercase;color:var(--sb-bar-fg-soft);
+  letter-spacing:.18em;text-transform:uppercase;color:var(--sb-bar-label);
 }
 .sb-bookbar .sb-control{position:relative;}
 .sb-bookbar .sb-control select,
 .sb-bookbar .sb-control input{
-  font-family:var(--sb-serif);font-size:18px;line-height:1;color:var(--sb-bar-fg);
+  font-family:var(--sb-serif);font-size:18px;line-height:1;color:var(--sb-bar-text);
   background:transparent;border:0;padding:0;outline:none;
   -webkit-appearance:none;appearance:none;cursor:pointer;width:100%;font-weight:500;
 }
@@ -59,11 +65,11 @@
 .sb-bookbar .sb-submit{padding:0;border-right:0;}
 .sb-bookbar .sb-submit button{
   height:100%;width:100%;min-width:160px;border:0;cursor:pointer;
-  background:var(--sb-bar-bg);filter:brightness(.84);color:var(--sb-bar-fg);
+  background:var(--sb-submit-bg);color:var(--sb-submit-text);
   font-family:var(--sb-sans);font-weight:500;font-size:11px;letter-spacing:.2em;
-  text-transform:uppercase;transition:filter .3s;padding:0 28px;
+  text-transform:uppercase;transition:background .3s;padding:0 28px;
 }
-.sb-bookbar .sb-submit button:hover{filter:brightness(.7);}
+.sb-bookbar .sb-submit button:hover{background:var(--sb-submit-hover);}
 
 /* ===== mobile bar ===== */
 .sb-bookbar .sb-mobile{

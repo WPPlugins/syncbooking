@@ -373,16 +373,26 @@ if ( $new_status !== $old_status ) {
                 <?php // --- Custom model ---
                 $sb_custom = get_option('syncbooking_color_custom', array());
                 $cf = array(
-                    'pageBg'      => array('en' => 'Page background', 'it' => 'Sfondo pagina',       'hint' => ($lang==='it'?'Sfondo base di ogni pagina':'Base background behind every page'),   'def' => '#f4efe5'),
-                    'surface'     => array('en' => 'Surface / cards', 'it' => 'Superfici / card',     'hint' => ($lang==='it'?'Card, pannelli, sezioni':'Cards, panels and raised sections'),     'def' => '#faf6ee'),
-                    'ink'         => array('en' => 'Text & headings', 'it' => 'Testo e titoli',       'hint' => ($lang==='it'?'Testo e titoli':'Primary text and headings'),                       'def' => '#2b2723'),
-                    'muted'       => array('en' => 'Secondary text',  'it' => 'Testo secondario',     'hint' => ($lang==='it'?'Testo attenuato':'Muted / helper text'),                            'def' => '#7d7468'),
-                    'line'        => array('en' => 'Borders & lines', 'it' => 'Bordi e linee',        'hint' => ($lang==='it'?'Divisori e bordi':'Dividers and field borders'),                     'def' => '#e3dbcf'),
-                    'primary'     => array('en' => 'Primary accent',  'it' => 'Accento primario',     'hint' => ($lang==='it'?'Bottoni, link, header':'Buttons, links, header bar, active nav'),   'def' => '#a98c5b'),
-                    'primaryDeep' => array('en' => 'Primary — deep',  'it' => 'Primario — scuro',     'hint' => ($lang==='it'?'Hover, dropdown, drawer':'Hover, dropdowns and the mobile drawer'),'def' => '#8a7349'),
-                    'primarySoft' => array('en' => 'Primary — soft',  'it' => 'Primario — tenue',     'hint' => ($lang==='it'?'Variante accento tenue':'Softer accent variant'),                   'def' => '#bca06f'),
-                    'rose'        => array('en' => 'Rose accent',     'it' => 'Accento rosa',         'hint' => ($lang==='it'?'Overline, underline, dettagli':'Overlines, underlines, fine details'),'def' => '#a98c5b'),
-                    'gold'        => array('en' => 'Gold detail',     'it' => 'Dettaglio oro',        'hint' => ($lang==='it'?'Dettaglio oro occasionale':'Occasional gold detail colour'),        'def' => '#a98c5b'),
+                    // ---- General colors ----
+                    'pageBg'      => array('g' => 'gen', 'en' => 'Page background', 'it' => 'Sfondo pagina',    'def' => '#f4efe5'),
+                    'surface'     => array('g' => 'gen', 'en' => 'Surface / cards', 'it' => 'Superfici / card',  'def' => '#faf6ee'),
+                    'ink'         => array('g' => 'gen', 'en' => 'Text & headings', 'it' => 'Testo e titoli',    'def' => '#2b2723'),
+                    'muted'       => array('g' => 'gen', 'en' => 'Secondary text',  'it' => 'Testo secondario',  'def' => '#7d7468'),
+                    'line'        => array('g' => 'gen', 'en' => 'Borders & lines', 'it' => 'Bordi e linee',     'def' => '#e3dbcf'),
+                    'primary'     => array('g' => 'gen', 'en' => 'Primary accent',  'it' => 'Accento primario',  'def' => '#a98c5b'),
+                    'primaryDeep' => array('g' => 'gen', 'en' => 'Primary — deep',  'it' => 'Primario — scuro',  'def' => '#8a7349'),
+                    'primarySoft' => array('g' => 'gen', 'en' => 'Primary — soft',  'it' => 'Primario — tenue',  'def' => '#bca06f'),
+                    'rose'        => array('g' => 'gen', 'en' => 'Rose accent',     'it' => 'Accento rosa',      'def' => '#a98c5b'),
+                    'gold'        => array('g' => 'gen', 'en' => 'Gold detail',     'it' => 'Dettaglio oro',     'def' => '#a98c5b'),
+                    'headerText'  => array('g' => 'gen', 'en' => 'Header text',     'it' => 'Testo header',      'def' => '#f4efe5'),
+                    'footerText'  => array('g' => 'gen', 'en' => 'Footer text',     'it' => 'Testo footer',      'def' => '#f4efe5'),
+                    // ---- Bar colors ----
+                    'barBg'          => array('g' => 'bar', 'en' => 'Bar background', 'it' => 'Sfondo barra',     'def' => '#a98c5b'),
+                    'barLabel'       => array('g' => 'bar', 'en' => 'Bar labels',    'it' => 'Etichette barra',  'def' => '#e7d8c4'),
+                    'barText'        => array('g' => 'bar', 'en' => 'Bar values',    'it' => 'Valori barra',     'def' => '#ffffff'),
+                    'barSubmitBg'    => array('g' => 'bar', 'en' => 'Search button', 'it' => 'Bottone Cerca',    'def' => '#8a7349'),
+                    'barSubmitText'  => array('g' => 'bar', 'en' => 'Button text',   'it' => 'Testo bottone',    'def' => '#ffffff'),
+                    'barSubmitHover' => array('g' => 'bar', 'en' => 'Button hover',  'it' => 'Bottone hover',    'def' => '#73362f'),
                 );
                 ?>
                 <?php $custom_active = ($sb_cm === 'custom');
@@ -404,13 +414,24 @@ if ( $new_status !== $old_status ) {
                 <!-- editor colori: visibile SOLO quando il Custom è attivo -->
                 <div style="border:1px solid #e0e0e0;border-radius:8px;padding:14px;max-width:560px;margin:0 0 8px 0;background:#fafafa;">
                     <p style="margin:0 0 10px;font-size:12px;color:#555;"><?php echo ($lang==='it'?'Personalizza ogni colore, poi salva.':'Customize every colour, then save.'); ?></p>
-                    <div id="sbk-custom-colors" style="display:flex;flex-wrap:wrap;gap:12px;">
-                        <?php foreach ($cf as $k => $meta) : $val = isset($sb_custom[$k]) ? $sb_custom[$k] : ''; ?>
-                        <label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;width:84px;" title="<?php echo esc_attr($meta['hint']); ?>">
-                            <span style="text-align:center;line-height:1.2;"><?php echo esc_html($lang === 'it' ? $meta['it'] : $meta['en']); ?></span>
-                            <input type="color" data-k="<?php echo esc_attr($k); ?>" value="<?php echo esc_attr($val ?: $meta['def']); ?>" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">
-                        </label>
-                        <?php endforeach; ?>
+                    <div id="sbk-custom-colors">
+                        <?php
+                        $render_group = function ($group, $title) use ($cf, $sb_custom, $lang) {
+                            echo '<h4 style="margin:0 0 8px;">' . esc_html($title) . '</h4>';
+                            echo '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px;">';
+                            foreach ($cf as $k => $meta) {
+                                if ($meta['g'] !== $group) continue;
+                                $val = isset($sb_custom[$k]) ? $sb_custom[$k] : '';
+                                echo '<label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;width:92px;">';
+                                echo '<span style="text-align:center;line-height:1.2;">' . esc_html($lang === 'it' ? $meta['it'] : $meta['en']) . '</span>';
+                                echo '<input type="color" data-k="' . esc_attr($k) . '" value="' . esc_attr($val ?: $meta['def']) . '" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">';
+                                echo '</label>';
+                            }
+                            echo '</div>';
+                        };
+                        $render_group('gen', $lang === 'it' ? 'Colori Generali' : 'General Colors');
+                        $render_group('bar', $lang === 'it' ? 'Colori Barra' : 'Bar Colors');
+                        ?>
                     </div>
                     <button type="button" class="button button-primary" style="margin-top:12px;" onclick="sbkSaveCustom()"><?php echo ($lang==='it'?'Salva colori personalizzati':'Save custom colors'); ?></button>
                     <script>

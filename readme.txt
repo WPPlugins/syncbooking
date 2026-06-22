@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.57.0
+Stable tag: 1.58.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -86,6 +86,9 @@ No build tools (npm, webpack, etc.) are required to use or extend this plugin.
 Developers may edit the provided readable source files directly.
 
 == Changelog ==
+
+= 1.58.0 =
+* Custom Model colours are now split into "General Colors" and "Bar Colors". The booking bar exposes granular colours (background, labels, values, Search button background/text/hover) that follow the palette, with sensible fallbacks derived from the primary colour. Updated the bundled theme site.js/site.css. The bar is fully self-contained (own CSS, JS and fonts) so it works on any WordPress theme, not only the SyncBooking theme.
 
 = 1.57.0 =
 * Site Colors: the 3 built-in models are fixed presets and the "Custom Model" is now a separate option — its colour editor only appears once Custom is activated, so the preset models can't be altered by mistake.
