@@ -448,30 +448,7 @@ if ( $new_status !== $old_status ) {
                 <?php endif; ?>
             </div>
 
-            <!-- 🟢 Card: What do you Sell? (etichetta del campo nella barra) -->
-            <div class="syncbooking-card jetpack-style">
-                <h3>What do you Sell?</h3>
-                <p><?php echo ($lang === 'it')
-                    ? 'Scegli l\'etichetta del campo struttura mostrata nella barra di prenotazione (es. Houses, Rooms, Masseria…).'
-                    : 'Choose the label for the structure field shown in the booking bar (e.g. Houses, Rooms, Masseria…).'; ?></p>
-                <?php
-                $sell = get_option('syncbooking_sell_label', '');
-                $sell_opts = array(
-                    ''         => ($lang === 'it' ? 'Automatico (dal tipo struttura)' : 'Automatic (from structure type)'),
-                    'Houses'   => 'Houses',
-                    'Rooms'    => 'Rooms',
-                    'Masseria' => 'Masseria',
-                    'House'    => 'House',
-                    'Room'     => 'Room',
-                    'Villa'    => 'Villa',
-                );
-                ?>
-                <select onchange="location.href='?page=syncbooking-settings&amp;syncbooking_sell='+encodeURIComponent(this.value);" style="max-width:340px;">
-                    <?php foreach ($sell_opts as $val => $label) : ?>
-                    <option value="<?php echo esc_attr($val); ?>" <?php selected($sell, $val); ?>><?php echo esc_html($label); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <?php // Etichetta del campo struttura nella barra: automatica (dal tipo struttura). Si configura lato syncbooking.com. ?>
 
             <?php syncbooking_render_page_selection(); ?>
 

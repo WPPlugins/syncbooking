@@ -97,3 +97,39 @@
     border-radius:6px; cursor:pointer;
 }
 .remove-menu-item:hover{ background:#8f2820; }
+
+/* ===== Responsive (mobile/tablet) ===== */
+@media (max-width: 900px){
+    .syncbooking-settings .syncbooking-card,
+    .syncbooking-settings .syncbooking-cards .syncbooking-card{
+        width:100%; box-sizing:border-box;
+    }
+    .syncbooking-settings .syncbooking-cards{ gap:14px; }
+}
+@media (max-width: 782px){
+    .syncbooking-settings .syncbooking-card{ padding:16px; }
+    /* la barra lingua EN/IT non si deve sovrapporre al titolo */
+    .syncbooking-settings > div[style*="float:right"]{
+        float:none !important; margin:0 0 10px 0 !important; text-align:left;
+    }
+    /* righe/colonne interne: in colonna su mobile */
+    .syncbooking-settings .menu-item{ flex-wrap:wrap; gap:8px; }
+    .syncbooking-settings .menu-item input,
+    .menu-item input{ width:100%; }
+    /* select, input, iframe e immagini: mai più larghi dello schermo */
+    .syncbooking-settings select,
+    .syncbooking-settings input[type="text"],
+    .syncbooking-settings input[type="email"],
+    .syncbooking-settings input[type="url"]{ max-width:100% !important; }
+    .syncbooking-settings img,
+    .syncbooking-settings iframe{ max-width:100%; height:auto; }
+    /* contenitori inline flex (selettore pagine/articoli, swatch colori): stack/wrap pulito */
+    .syncbooking-settings [style*="display:flex"]{ flex-wrap:wrap; }
+    .syncbooking-settings [style*="min-width:240px"]{ min-width:100% !important; }
+    .syncbooking-settings [style*="max-width:440px"],
+    .syncbooking-settings [style*="max-width:540px"],
+    .syncbooking-settings [style*="max-width:560px"]{ max-width:100% !important; }
+    /* tab nav che vanno a capo */
+    .syncbooking-settings .nav-tab-wrapper{ display:flex; flex-wrap:wrap; gap:4px; border-bottom:none; }
+    .syncbooking-settings .nav-tab-wrapper .nav-tab{ margin:0; }
+}

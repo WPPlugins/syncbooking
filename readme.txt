@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.61.0
+Stable tag: 1.62.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -80,6 +80,9 @@ All JavaScript shipped with this plugin is custom and provided as readable (non-
 No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.62.0 =
+* Admin settings are now fully responsive on phones and tablets: cards stack to full width, the EN/IT language toggle no longer overlaps the title, the page/post selector and colour swatches wrap cleanly, inputs and selects never overflow the screen, and the navigation tabs wrap. The booking-bar structure label (House/Room/Masseria…) is now derived automatically from the structure type, so the separate "What do you Sell?" admin control was removed.
 
 = 1.61.0 =
 * When a search returns no availability the section heading now reads "No accommodation available" (instead of "Select your accommodation"). Updated the readme description, External Services and Source Code sections to match the current plugin (removed the no-longer-used Webflow fonts, Cloudflare Turnstile and Google IMA references; documented the SyncBooking availability/email/checkout APIs, theme-assets download, Google Fonts and Maps).

@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.61.0
+Version: 1.62.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.61.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.62.0" );
 
 global $syncbooking_structure_data;
 
@@ -150,7 +150,7 @@ function syncbooking_admin_styles($hook) {
         return;
     }
     // Carica il file CSS esterno
-    wp_enqueue_style('syncbooking-admin-css', plugin_dir_url(__FILE__) . 'admin/css/syncbooking-admin.css', array(), '1.0.0');
+    wp_enqueue_style('syncbooking-admin-css', plugin_dir_url(__FILE__) . 'admin/css/syncbooking-admin.css', array(), syncbooking_PLUGIN_VERSION);
 }
 add_action('admin_enqueue_scripts', 'syncbooking_admin_styles');
 
@@ -420,13 +420,6 @@ function syncbooking_settings_page() {
     if ( isset($_GET['syncbooking_color_model']) && current_user_can('manage_options') ) {
         $m = sanitize_text_field( wp_unslash($_GET['syncbooking_color_model']) );
         update_option( 'syncbooking_color_model', in_array($m, array('theme01','theme02','theme03','custom'), true) ? $m : 'theme01' );
-    }
-
-    // "What do you Sell?" — etichetta del campo struttura nella barra
-    if ( isset($_GET['syncbooking_sell']) && current_user_can('manage_options') ) {
-        $sell_allowed = array('Houses', 'Rooms', 'Masseria', 'House', 'Room', 'Villa');
-        $sv = sanitize_text_field( wp_unslash($_GET['syncbooking_sell']) );
-        update_option( 'syncbooking_sell_label', in_array($sv, $sell_allowed, true) ? $sv : '' );
     }
 
     // Ottieni le istruzioni tradotte
