@@ -448,7 +448,36 @@ if ( $new_status !== $old_status ) {
                 <?php endif; ?>
             </div>
 
-            <?php // Etichetta del campo struttura nella barra: automatica (dal tipo struttura). Si configura lato syncbooking.com. ?>
+            <!-- 🟢 Card: Booking Bar style (barra 1 completa / barra 2 semplice) -->
+            <div class="syncbooking-card jetpack-style">
+                <h3><?php echo ($lang === 'it') ? 'Stile barra di prenotazione' : 'Booking bar style'; ?></h3>
+                <p><?php echo ($lang === 'it')
+                    ? 'Scegli quale barra mostrare nelle pagine selezionate. I colori seguono il modello impostato qui sopra.'
+                    : 'Choose which bar to show on the selected pages. Colours follow the model set above.'; ?></p>
+                <?php
+                $sb_bv = get_option('syncbooking_bar_variant', '1');
+                $sb_bars = array(
+                    '1' => ($lang==='it'
+                        ? array('Barra 1 — Completa', 'Date, ospiti e ricerca disponibilità')
+                        : array('Bar 1 — Full',     'Dates, guests and availability search')),
+                    '2' => ($lang==='it'
+                        ? array('Barra 2 — Semplice', 'Solo bottoni “Prenota ora” e “Contattaci”')
+                        : array('Bar 2 — Simple',    'Just “Book Now” and “Contact Us” buttons')),
+                );
+                foreach ($sb_bars as $key => $b) :
+                    $active = ($sb_bv === $key);
+                ?>
+                <a href="?page=syncbooking-settings&amp;syncbooking_bar_variant=<?php echo esc_attr($key); ?>"
+                   style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:#8a463f;color:#fff;font-weight:700;flex:0 0 auto;"><?php echo esc_html($key); ?></span>
+                    <span style="display:flex;flex-direction:column;line-height:1.3;">
+                        <b><?php echo esc_html($b[0]); ?></b>
+                        <span style="font-size:12px;color:#666;"><?php echo esc_html($b[1]); ?></span>
+                    </span>
+                    <?php if ($active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attiva':'Active'); ?></span><?php endif; ?>
+                </a>
+                <?php endforeach; ?>
+            </div>
 
             <?php syncbooking_render_page_selection(); ?>
 

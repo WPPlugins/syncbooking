@@ -33,6 +33,77 @@ document.addEventListener("DOMContentLoaded", function () {
   var endD   = new Date(tomorrow.getTime() + DAY);
   var view   = new Date(startD.getFullYear(), startD.getMonth(), 1);
 
+  // ----- full / sold-out days (loaded per month from the availability proxy) -----
+  var fullSet    = {};   // "YYYY-MM-DD" -> true
+  var monthState = {};   // "Y-M" -> 'loading' | 'done' | 'error'
+
+  // Tolerant parser: accepts several plausible response shapes and returns the
+  // ISO dates (YYYY-MM-DD) that are FULL/unavailable. Only marks on a strong
+  // negative signal, so an unexpected shape never falsely blocks days.
+  function parseFullDays(data, year, month){
+    var out = [], mm = ("0"+(month+1)).slice(-2);
+    if(!data || typeof data!=="object") return out;
+    function pushDay(n){ n=parseInt(n,10); if(n>=1&&n<=31) out.push(year+"-"+mm+"-"+("0"+n).slice(-2)); }
+    function pushIso(s){ if(/^\d{4}-\d{2}-\d{2}/.test(s)) out.push(s.slice(0,10)); }
+    function addKey(k){ if(/^\d{4}-\d{2}-\d{2}/.test(k)) pushIso(k); else if(/^\d{1,2}$/.test(k)) pushDay(k); }
+    function isFull(v){
+      if(v===false || v===0) return true;
+      if(typeof v==="string"){ var s=v.toLowerCase(); return s==="full"||s==="no_availability"||s==="unavailable"||s==="sold_out"||s==="soldout"||s==="closed"||s==="booked"; }
+      if(v && typeof v==="object"){
+        if(v.available===false || v.full===true || v.closed===true || v.sold_out===true || v.booked===true) return true;
+        if(typeof v.available_rooms!=="undefined" && Number(v.available_rooms)<=0) return true;
+        if(typeof v.available_room_count!=="undefined" && Number(v.available_room_count)<=0) return true;
+        if(typeof v.rooms_available!=="undefined" && Number(v.rooms_available)<=0) return true;
+        if(typeof v.status==="string"){ var st=v.status.toLowerCase(); if(st==="full"||st==="no_availability"||st==="unavailable"||st==="sold_out"||st==="closed"||st==="booked") return true; }
+      }
+      return false;
+    }
+    // (a) explicit lists of full/unavailable days
+    [data.full_days,data.fullDays,data.unavailable,data.unavailable_days,data.booked,data.closed_days,data.full].forEach(function(L){
+      if(!Array.isArray(L)) return;
+      L.forEach(function(x){
+        if(typeof x==="number") pushDay(x);
+        else if(typeof x==="string"){ if(/^\d{4}-\d{2}-\d{2}/.test(x)) pushIso(x); else if(/^\d{1,2}$/.test(x)) pushDay(x); }
+        else if(x && typeof x==="object"){ var d=x.date||x.day; if(typeof d==="string"&&/^\d{4}-\d{2}-\d{2}/.test(d)) pushIso(d); else if(typeof d!=="undefined") pushDay(d); }
+      });
+    });
+    // (b) maps/arrays of day -> status
+    [data.days,data.calendar,data.availability,data.dates].forEach(function(M){
+      if(M && typeof M==="object" && !Array.isArray(M)){
+        Object.keys(M).forEach(function(k){ if(isFull(M[k])) addKey(k); });
+      } else if(Array.isArray(M)){
+        M.forEach(function(it){
+          if(it && typeof it==="object"){
+            var d=it.date||it.day;
+            if(isFull(it) || isFull(it.available)){
+              if(typeof d==="string"&&/^\d{4}-\d{2}-\d{2}/.test(d)) pushIso(d);
+              else if(typeof d!=="undefined") pushDay(d);
+            }
+          }
+        });
+      }
+    });
+    return out;
+  }
+
+  // Fetch (once) the full days of the month containing `base`, then re-render.
+  function ensureMonth(base){
+    if(typeof syncbooking_avail_url==="undefined") return;
+    var y=base.getFullYear(), m=base.getMonth(), key=y+"-"+m;
+    if(monthState[key]) return;
+    monthState[key]="loading";
+    var url=syncbooking_avail_url+(syncbooking_avail_url.indexOf("?")>=0?"&":"?")+"year="+y+"&month="+(m+1);
+    fetch(url,{credentials:"same-origin"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        monthState[key]="done";
+        var changed=false;
+        parseFullDays(data,y,m).forEach(function(iso){ if(!fullSet[iso]){ fullSet[iso]=true; changed=true; } });
+        if(changed && dPop && !dPop.hidden) render();
+      })
+      .catch(function(){ monthState[key]="error"; });
+  }
+
   function iso(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   function fmt(d){ return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+String(d.getFullYear()).slice(2); }
   function same(a,b){ return a && b && a.getTime()===b.getTime(); }
@@ -45,11 +116,13 @@ document.addEventListener("DOMContentLoaded", function () {
     for(var i=0;i<7;i++) html+='<div class="sb-cal-dow">'+DOW[i]+'</div>';
     for(var e=0;e<lead;e++) html+='<button type="button" class="sb-cal-day is-empty" disabled></button>';
     for(var d=1;d<=days;d++){
-      var cur=new Date(y,m,d), cls="sb-cal-day", dis=cur<tomorrow;
+      var cur=new Date(y,m,d), isoCur=iso(cur), cls="sb-cal-day",
+          full=!!fullSet[isoCur], dis=(cur<tomorrow)||full;
+      if(full) cls+=" is-full";
       if(startD&&endD&&cur>startD&&cur<endD) cls+=" in-range";
       if(same(cur,startD)) cls+=" range-start";
       if(same(cur,endD)) cls+=" range-end";
-      html+='<button type="button" class="'+cls+'"'+(dis?" disabled":"")+' data-d="'+iso(cur)+'">'+d+"</button>";
+      html+='<button type="button" class="'+cls+'"'+(dis?" disabled":"")+' data-d="'+isoCur+'">'+d+"</button>";
     }
     return html+"</div>";
   }
@@ -58,6 +131,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var n=months(), gh="", mh="";
     for(var i=0;i<n;i++){
       var b=new Date(view.getFullYear(), view.getMonth()+i, 1);
+      ensureMonth(b);
       gh+=buildMonth(b); mh+="<span>"+MON[b.getMonth()]+" "+b.getFullYear()+"</span>";
     }
     calGrids.innerHTML=gh; calMonths.innerHTML=mh;

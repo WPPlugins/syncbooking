@@ -91,6 +91,26 @@
   .sb-bookbar .sb-mobile{display:flex;}
 }
 
+/* ===== simple variant (Bar 2): only the two buttons, on every width ===== */
+.sb-bookbar.sb-simple .sb-bar{display:none !important;}
+.sb-bookbar.sb-simple .sb-mobile{display:flex !important;height:44px;gap:0;padding:0;background:#fff;}
+.sb-bookbar.sb-simple .sb-mobile a{font-size:11px;letter-spacing:.18em;border-radius:0;}
+@media(max-width:768px){
+  .sb-bookbar.sb-simple .sb-mobile{height:32px;}
+  .sb-bookbar.sb-simple .sb-mobile a{font-size:10.5px;letter-spacing:.16em;}
+}
+
+/* ===== full / sold-out days in the range calendar (barred & not selectable) ===== */
+.sb-bookbar .sb-cal-day.is-full{
+  color:#c9b4ae;cursor:not-allowed;text-decoration:line-through;
+  text-decoration-color:var(--sb-bar-bg);text-decoration-thickness:1.5px;
+}
+.sb-bookbar .sb-cal-day.is-full::after{
+  content:"";position:absolute;left:14%;right:14%;top:50%;height:1.5px;
+  background:var(--sb-bar-bg);opacity:.55;transform:rotate(-12deg);pointer-events:none;
+}
+.sb-bookbar .sb-cal-day.is-full:hover{background:transparent;}
+
 /* ===== date range calendar (opens upward) ===== */
 .sb-bookbar .sb-dates-field .sb-control{position:relative;}
 .sb-bookbar .sb-dates-display{

@@ -46,6 +46,9 @@ function syncbooking_enqueue_bar_assets() {
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_totalRooms', $totalRooms);
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_ajax_url', admin_url('admin-ajax.php?action=syncbooking_get_booking_page'));
 
+        // Calendario: URL del proxy che restituisce i giorni pieni del mese (same-origin, no CORS)
+        wp_localize_script('syncbooking-custom-bar', 'syncbooking_avail_url', admin_url('admin-ajax.php?action=syncbooking_avail'));
+
         // Colori barra: seguono la palette "Site Colors" (Custom override o derivati dal primario)
         $pal     = function_exists('syncbooking_color_palette') ? syncbooking_color_palette() : array();
         $primary = sanitize_hex_color($pal['primary'] ?? '#8a463f') ?: '#8a463f';
@@ -74,3 +77,33 @@ function syncbooking_enqueue_bar_assets() {
     }
 }
 add_action( 'wp_enqueue_scripts', 'syncbooking_enqueue_bar_assets' );
+
+/**
+ * Proxy AJAX per la disponibilità del calendario della barra.
+ * Interroga server-side l'API SyncBooking (niente CORS, id struttura nascosto)
+ * e restituisce il JSON così com'è. La barra (bar.js) ne ricava i giorni pieni.
+ * Endpoint: /api-search-available/?structure=ID&year=YYYY&month=M
+ */
+function syncbooking_ajax_availability() {
+    $wd    = get_option( 'syncbooking_website_data', array() );
+    $sid   = isset( $wd['id'] ) ? (string) $wd['id'] : '';
+    $year  = isset( $_GET['year'] )  ? (int) $_GET['year']  : 0;
+    $month = isset( $_GET['month'] ) ? (int) $_GET['month'] : 0;
+
+    if ( $sid === '' || $year < 2000 || $month < 1 || $month > 12 ) {
+        wp_send_json( array() );
+    }
+
+    $url = 'https://booking.syncbooking.com/api-search-available/?structure=' . rawurlencode( $sid )
+         . '&year=' . $year . '&month=' . $month;
+
+    $res = wp_remote_get( $url, array( 'timeout' => 15 ) );
+    if ( is_wp_error( $res ) || (int) wp_remote_retrieve_response_code( $res ) !== 200 ) {
+        wp_send_json( array() );
+    }
+
+    $data = json_decode( wp_remote_retrieve_body( $res ), true );
+    wp_send_json( is_array( $data ) ? $data : array() );
+}
+add_action( 'wp_ajax_syncbooking_avail', 'syncbooking_ajax_availability' );
+add_action( 'wp_ajax_nopriv_syncbooking_avail', 'syncbooking_ajax_availability' );

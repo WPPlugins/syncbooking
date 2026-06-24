@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.62.0
+Version: 1.63.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.62.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.63.0" );
 
 global $syncbooking_structure_data;
 
@@ -420,6 +420,12 @@ function syncbooking_settings_page() {
     if ( isset($_GET['syncbooking_color_model']) && current_user_can('manage_options') ) {
         $m = sanitize_text_field( wp_unslash($_GET['syncbooking_color_model']) );
         update_option( 'syncbooking_color_model', in_array($m, array('theme01','theme02','theme03','custom'), true) ? $m : 'theme01' );
+    }
+
+    // Booking bar: scelta stile barra (1 = completa con ricerca, 2 = semplice 2 bottoni)
+    if ( isset($_GET['syncbooking_bar_variant']) && current_user_can('manage_options') ) {
+        $bv = sanitize_text_field( wp_unslash($_GET['syncbooking_bar_variant']) );
+        update_option( 'syncbooking_bar_variant', in_array($bv, array('1','2'), true) ? $bv : '1' );
     }
 
     // Ottieni le istruzioni tradotte

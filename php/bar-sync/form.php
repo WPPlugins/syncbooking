@@ -47,8 +47,12 @@ if (isset($map[$accommodation_type])) {
 }
 $need_str = ucfirst($need_str !== '' ? $need_str : 'Houses');
 // Etichetta automatica: deriva dal tipo struttura (accommodation_type) fornito dal backend SyncBooking.
+
+// Stile barra: 1 = completa (ricerca), 2 = semplice (Prenota ora / Contattaci). Stessi colori della palette.
+$bar_variant = get_option('syncbooking_bar_variant', '1');
+$bar_class   = ($bar_variant === '2') ? 'sb-bookbar sb-simple' : 'sb-bookbar';
 ?>
-<div class="sb-bookbar">
+<div class="<?php echo esc_attr($bar_class); ?>">
   <form class="sb-bar" id="syncbooking_bar_form" method="get" action="#">
     <div class="sb-field sb-dates-field">
       <div class="sb-title"><?php echo esc_html__('Arrival', 'syncbooking'); ?> &#8594; <?php echo esc_html__('Departure', 'syncbooking'); ?></div>

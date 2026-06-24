@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.62.0
+Stable tag: 1.63.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -80,6 +80,9 @@ All JavaScript shipped with this plugin is custom and provided as readable (non-
 No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.63.0 =
+* New "Booking bar style" setting: choose between the full bar (dates, guests and availability search) and a simple bar with just "Book Now" and "Contact Us" buttons. Both styles follow the same Site Colors model. The booking-bar calendar now marks sold-out/full days (struck through and not selectable), loaded per month from the structure's availability through a same-origin proxy. Removed unused leftover assets (Webflow scripts and badge images) from the plugin package.
 
 = 1.62.0 =
 * Admin settings are now fully responsive on phones and tablets: cards stack to full width, the EN/IT language toggle no longer overlaps the title, the page/post selector and colour swatches wrap cleanly, inputs and selects never overflow the screen, and the navigation tabs wrap. The booking-bar structure label (House/Room/Masseria…) is now derived automatically from the structure type, so the separate "What do you Sell?" admin control was removed.
