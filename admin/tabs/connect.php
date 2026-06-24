@@ -145,19 +145,15 @@ if ( $new_status !== $old_status ) {
         <input type="hidden" id="syncbooking_website" name="syncbooking_website" value="<?php echo esc_url(get_site_url()); ?>" />
 
         <div class="syncbooking-cards">
-            <!-- 🟢 Card 1: Explanation -->
+            <!-- 🟢 Card API Key (with "Connect" button) + how-to-connect steps -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($t['connection_steps_title']); ?></h3>
+                <h3><?php echo esc_html($validationMessage); ?></h3>
+                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title']); ?></p>
                 <ul class="syncbooking-steps">
                     <li><?php echo esc_html($t['connection_steps_step1']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step2']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step3']); ?></li>
                 </ul>
-            </div>
-            
-            <!-- 🟢 Card API Key (with "Connect" button) -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($validationMessage); ?></h3>
                 <p><?php echo esc_html($t['insert_api_key']); ?></p>
 
                 <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -182,19 +178,15 @@ if ( $new_status !== $old_status ) {
                 <div id="syncbooking-connect-result" style="margin-top:8px;"></div>
             </div>
 
-            <!-- 🟢 Card 2: How to create the Booking page -->
+            <!-- 🟢 Card: Booking Page Settings + how-to-create steps -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($t['connection_steps_title_2']); ?></h3>
+                <h3><?php echo esc_html($t['booking_page_title']); ?></h3>
+                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title_2']); ?></p>
                 <ul class="syncbooking-steps">
                     <li><?php echo esc_html($t['connection_steps_step1_2']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step2_2']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step3_2']); ?></li>
                 </ul>
-            </div>
-
-            <!-- 🟢 Card 3: Booking Page Settings -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($t['booking_page_title']); ?></h3>
                 <p><?php echo esc_html($t['booking_page_info']); ?></p>
 
                 <?php
@@ -297,19 +289,15 @@ if ( $new_status !== $old_status ) {
             </div> 
 
 
-            <!-- 🟢 Card 2: Booking Page instructions -->
+            <!-- 🟢 Card: Booking Page link + credits + instructions -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($t['connection_steps_title_3']); ?></h3>
+                <h3><?php echo esc_html($validationMessage); ?></h3>
+                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title_3']); ?></p>
                 <ul class="syncbooking-steps">
                     <li><?php echo esc_html($t['connection_steps_step1_3']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step2_3']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step3_3']); ?></li>
                 </ul>
-            </div>
-
-            <!-- 🟢 Card: Booking Page link + credits -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($validationMessage); ?></h3>
 
                 <p>
                     <?php echo sprintf( esc_html($t['booking_page_link']), esc_url('https://admin.syncbooking.com/general') ); ?>
@@ -358,16 +346,16 @@ if ( $new_status !== $old_status ) {
                 foreach ($sb_models as $key => $m) :
                     $active = ($sb_cm === $key);
                 ?>
-                <a href="?page=syncbooking-settings&amp;syncbooking_color_model=<?php echo esc_attr($key); ?>"
-                   style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                <label data-sbk-model style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;color:#1d2327;max-width:440px;cursor:pointer;">
+                    <input type="radio" name="syncbooking_color_model" value="<?php echo esc_attr($key); ?>" <?php checked($sb_cm, $key); ?> onchange="sbkOnModel(this)" style="position:absolute;opacity:0;width:0;height:0;" />
                     <span style="display:inline-flex;gap:4px;">
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[1]); ?>;"></span>
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[2]); ?>;"></span>
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($m[3]); ?>;"></span>
                     </span>
                     <b><?php echo esc_html($m[0]); ?></b>
-                    <?php if ($active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span><?php endif; ?>
-                </a>
+                    <span class="sbk-active-badge" style="margin-left:auto;color:#2271b1;font-weight:600;<?php echo $active ? '' : 'display:none;'; ?>">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span>
+                </label>
                 <?php endforeach; ?>
 
                 <?php // --- Custom model ---
@@ -397,23 +385,21 @@ if ( $new_status !== $old_status ) {
                 ?>
                 <?php $custom_active = ($sb_cm === 'custom');
                 $sw = ($custom_active && !empty($sb_custom)) ? $sb_custom : array('primary' => '#a98c5b', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f'); ?>
-                <!-- riga selezionabile: Modello Custom (separato dai preset fissi) -->
-                <a href="?page=syncbooking-settings&amp;syncbooking_color_model=custom"
-                   style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $custom_active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                <!-- riga selezionabile: Modello Custom (radio, salvato col bottone Save) -->
+                <label data-sbk-model style="position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border:2px solid <?php echo $custom_active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;color:#1d2327;max-width:440px;cursor:pointer;">
+                    <input type="radio" name="syncbooking_color_model" value="custom" <?php checked($sb_cm, 'custom'); ?> onchange="sbkOnModel(this)" style="position:absolute;opacity:0;width:0;height:0;" />
                     <span style="display:inline-flex;gap:4px;">
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['primary'] ?? '#a98c5b'); ?>;"></span>
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['primarySoft'] ?? '#bca06f'); ?>;"></span>
                         <span style="width:22px;height:22px;border-radius:50%;background:<?php echo esc_attr($sw['rose'] ?? '#b18a5f'); ?>;"></span>
                     </span>
                     <b><?php echo ($lang==='it'?'Modello Personalizzato':'Custom Model'); ?></b>
-                    <?php if ($custom_active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span>
-                    <?php else : ?><span style="margin-left:auto;color:#888;font-size:12px;"><?php echo ($lang==='it'?'attiva per modificare':'activate to edit'); ?></span><?php endif; ?>
-                </a>
+                    <span class="sbk-active-badge" style="margin-left:auto;color:#2271b1;font-weight:600;<?php echo $custom_active ? '' : 'display:none;'; ?>">&#10003; <?php echo ($lang==='it'?'Attivo':'Active'); ?></span>
+                </label>
 
-                <?php if ($custom_active) : ?>
-                <!-- editor colori: visibile SOLO quando il Custom è attivo -->
-                <div style="border:1px solid #e0e0e0;border-radius:8px;padding:14px;max-width:560px;margin:0 0 8px 0;background:#fafafa;">
-                    <p style="margin:0 0 10px;font-size:12px;color:#555;"><?php echo ($lang==='it'?'Personalizza ogni colore, poi salva.':'Customize every colour, then save.'); ?></p>
+                <!-- editor colori personalizzati: sempre nel form, visibile quando Custom è selezionato; si salva col bottone Save Changes -->
+                <div id="sbk-custom-editor" style="border:1px solid #e0e0e0;border-radius:8px;padding:14px;max-width:560px;margin:0 0 8px 0;background:#fafafa;<?php echo $custom_active ? '' : 'display:none;'; ?>">
+                    <p style="margin:0 0 10px;font-size:12px;color:#555;"><?php echo ($lang==='it'?'Personalizza ogni colore. Si salva con il bottone “Save Changes” in basso.':'Customize every colour. Saved with the “Save Changes” button below.'); ?></p>
                     <div id="sbk-custom-colors">
                         <?php
                         $render_group = function ($group, $title) use ($cf, $sb_custom, $lang) {
@@ -424,7 +410,7 @@ if ( $new_status !== $old_status ) {
                                 $val = isset($sb_custom[$k]) ? $sb_custom[$k] : '';
                                 echo '<label style="display:flex;flex-direction:column;font-size:11px;gap:3px;align-items:center;width:92px;">';
                                 echo '<span style="text-align:center;line-height:1.2;">' . esc_html($lang === 'it' ? $meta['it'] : $meta['en']) . '</span>';
-                                echo '<input type="color" data-k="' . esc_attr($k) . '" value="' . esc_attr($val ?: $meta['def']) . '" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">';
+                                echo '<input type="color" name="syncbooking_color_custom[' . esc_attr($k) . ']" value="' . esc_attr($val ?: $meta['def']) . '" style="width:48px;height:32px;padding:0;border:1px solid #ccc;cursor:pointer;">';
                                 echo '</label>';
                             }
                             echo '</div>';
@@ -433,19 +419,17 @@ if ( $new_status !== $old_status ) {
                         $render_group('bar', $lang === 'it' ? 'Colori Barra' : 'Bar Colors');
                         ?>
                     </div>
-                    <button type="button" class="button button-primary" style="margin-top:12px;" onclick="sbkSaveCustom()"><?php echo ($lang==='it'?'Salva colori personalizzati':'Save custom colors'); ?></button>
-                    <script>
-                    function sbkSaveCustom(){
-                        var f=document.createElement('form'); f.method='post'; f.action='<?php echo esc_url(admin_url('admin-post.php')); ?>';
-                        function add(n,v){var i=document.createElement('input');i.type='hidden';i.name=n;i.value=v;f.appendChild(i);}
-                        add('action','syncbooking_save_custom_colors');
-                        add('_wpnonce','<?php echo esc_attr(wp_create_nonce('syncbooking_custom_colors')); ?>');
-                        document.querySelectorAll('#sbk-custom-colors input[type=color]').forEach(function(c){ add('c['+c.getAttribute('data-k')+']', c.value); });
-                        document.body.appendChild(f); f.submit();
-                    }
-                    </script>
                 </div>
-                <?php endif; ?>
+                <script>
+                function sbkOnModel(el){
+                    document.querySelectorAll('[data-sbk-model]').forEach(function(r){
+                        var c=r.querySelector('input[type=radio]').checked;
+                        r.style.borderColor=c?'#2271b1':'#e0e0e0';
+                        var b=r.querySelector('.sbk-active-badge'); if(b) b.style.display=c?'':'none';
+                    });
+                    var ed=document.getElementById('sbk-custom-editor'); if(ed) ed.style.display=(el.value==='custom')?'':'none';
+                }
+                </script>
             </div>
 
             <!-- 🟢 Card: Booking Bar style (barra 1 completa / barra 2 semplice) -->
@@ -467,16 +451,25 @@ if ( $new_status !== $old_status ) {
                 foreach ($sb_bars as $key => $b) :
                     $active = ($sb_bv === $key);
                 ?>
-                <a href="?page=syncbooking-settings&amp;syncbooking_bar_variant=<?php echo esc_attr($key); ?>"
-                   style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;text-decoration:none;color:#1d2327;max-width:440px;">
+                <label data-sbk-bar style="position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;color:#1d2327;max-width:440px;cursor:pointer;">
+                    <input type="radio" name="syncbooking_bar_variant" value="<?php echo esc_attr($key); ?>" <?php checked($sb_bv, $key); ?> onchange="sbkOnBar(this)" style="position:absolute;opacity:0;width:0;height:0;" />
                     <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:#8a463f;color:#fff;font-weight:700;flex:0 0 auto;"><?php echo esc_html($key); ?></span>
                     <span style="display:flex;flex-direction:column;line-height:1.3;">
                         <b><?php echo esc_html($b[0]); ?></b>
                         <span style="font-size:12px;color:#666;"><?php echo esc_html($b[1]); ?></span>
                     </span>
-                    <?php if ($active) : ?><span style="margin-left:auto;color:#2271b1;font-weight:600;">&#10003; <?php echo ($lang==='it'?'Attiva':'Active'); ?></span><?php endif; ?>
-                </a>
+                    <span class="sbk-bar-badge" style="margin-left:auto;color:#2271b1;font-weight:600;<?php echo $active ? '' : 'display:none;'; ?>">&#10003; <?php echo ($lang==='it'?'Attiva':'Active'); ?></span>
+                </label>
                 <?php endforeach; ?>
+                <script>
+                function sbkOnBar(el){
+                    document.querySelectorAll('[data-sbk-bar]').forEach(function(r){
+                        var c=r.querySelector('input[type=radio]').checked;
+                        r.style.borderColor=c?'#2271b1':'#e0e0e0';
+                        var b=r.querySelector('.sbk-bar-badge'); if(b) b.style.display=c?'':'none';
+                    });
+                }
+                </script>
             </div>
 
             <?php syncbooking_render_page_selection(); ?>

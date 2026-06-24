@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.65.0
+Stable tag: 1.66.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -80,6 +80,9 @@ All JavaScript shipped with this plugin is custom and provided as readable (non-
 No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.66.0 =
+* Admin: the descriptive "how to" step cards are merged into the cards that hold the actual controls (API key + Connect, the booking/manage/contact page selectors). Site Colors and Booking bar style are now selected without reloading the page and are saved together with the bottom "Save Changes" button (the Custom colour editor is part of the same form). Booking page: the internal date calendar now strikes through and disables sold-out days (preloaded server-side, like the home bar). Before a search the booking page now shows a friendly prompt ("Please select your dates above to see the available units.") instead of the empty-results message.
 
 = 1.65.0 =
 * Booking-bar calendar: sold-out days are now preloaded server-side for the two visible months (cached) and injected into the page, so they are struck through and disabled immediately without depending on the AJAX call; the proxy still serves further months when navigating. Admin: fixed the "Select Contact Page" row (select + View button) and the colour/bar-style selectable rows overflowing their card on mobile.

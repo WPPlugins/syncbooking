@@ -247,15 +247,15 @@ if (!empty($st)) {
 </div>
 <?php endif; ?>
 
-<?php $has_search = !empty($_GET['syncbooking_arrive']); if ($has_search) : ?>
-<div class="bk-page" id="bk-page" data-empty="<?php echo empty($rooms) ? '1' : '0'; ?>">
+<?php $has_search = !empty($_GET['syncbooking_arrive']); $bk_empty = ( ! $has_search || empty($rooms) ); ?>
+<div class="bk-page" id="bk-page" data-empty="<?php echo $bk_empty ? '1' : '0'; ?>" data-presearch="<?php echo $has_search ? '0' : '1'; ?>">
   <div class="sbtw-wrap">
     <div class="bk-layout">
       <div class="bk-layout-main">
 
     <!-- ===== SELECT ACCOMMODATION ===== -->
     <section class="bk-section">
-          <h2 class="bk-h2" id="bk-rooms-title"><?php echo empty($rooms) ? 'No accommodation available' : 'Select your accommodation'; ?></h2>
+          <h2 class="bk-h2" id="bk-rooms-title"><?php echo ! $has_search ? 'Choose your dates' : ( empty($rooms) ? 'No accommodation available' : 'Select your accommodation' ); ?></h2>
           <div id="bk-rooms">
           <?php if (!empty($rooms)) : foreach ($rooms as $r) :
             $r_svgs   = array_slice($r['services'] ?? [], 0, 5);
@@ -289,7 +289,7 @@ if (!empty($st)) {
         </div>
           </div>
           <?php endforeach; else : ?>
-          <p class="bk-lead">No accommodation available for the selected dates.</p>
+          <p class="bk-lead"><?php echo ! $has_search ? 'Please select your dates above to see the available units.' : 'No accommodation available for the selected dates.'; ?></p>
           <?php endif; ?>
           </div>
     </section>
@@ -447,7 +447,6 @@ if (!empty($st)) {
   </div>
 </div>
 <style>#bk-page[data-empty="1"] #bk-extra,#bk-page[data-empty="1"] #bk-side{display:none!important;}#bk-page[data-empty="1"] .bk-layout{grid-template-columns:1fr!important;}</style>
-<?php endif; ?>
 
 <!-- ===== MODAL ===== -->
 <div class="bk-modal" id="bk-modal" hidden>
@@ -457,6 +456,25 @@ if (!empty($st)) {
     <div class="bk-modal-content"></div>
   </div>
 </div>
+
+<?php
+/* Giorni pieni (sold-out) per il calendario interno: precarico mese corrente + 2 successivi (cache transient). */
+$bk_struct = isset($structure_id) ? (string) $structure_id : '';
+$bk_full   = array();
+if ($bk_struct !== '' && function_exists('syncbooking_unavailable_days')) {
+    $y0 = (int) current_time('Y'); $m0 = (int) current_time('n');
+    for ($i = 0; $i < 3; $i++) { $mm = $m0 + $i; $yy = $y0; while ($mm > 12) { $mm -= 12; $yy++; } $bk_full = array_merge($bk_full, syncbooking_unavailable_days($bk_struct, $yy, $mm)); }
+}
+?>
+<script>
+window.BK_FULL_DAYS = <?php echo wp_json_encode(array_values(array_unique($bk_full))); ?>;
+window.BK_AVAIL_URL = <?php echo wp_json_encode(admin_url('admin-ajax.php?action=syncbooking_avail')); ?>;
+</script>
+<style>
+.bk-cal-day.is-full{position:relative;color:#c9b4ae;cursor:not-allowed;text-decoration:line-through;text-decoration-color:var(--green,#8a463f);text-decoration-thickness:1.5px;}
+.bk-cal-day.is-full::after{content:"";position:absolute;left:14%;right:14%;top:50%;height:1.5px;background:var(--green,#8a463f);opacity:.55;transform:rotate(-12deg);pointer-events:none;}
+.bk-cal-day.is-full:hover{background:transparent;}
+</style>
 
 <script>
 (function(){
@@ -511,6 +529,20 @@ if (!empty($st)) {
   function fmt(d){ return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+String(d.getFullYear()).slice(2); }
   function same(a,b){ return a&&b&&a.getTime()===b.getTime(); }
   function monthsToShow(){ return window.matchMedia('(max-width:900px)').matches ? 1 : 2; }
+  /* ===== sold-out / full days (preloaded server-side + proxy for navigation) ===== */
+  var fullSet={}, monthState={};
+  (function(){ var pre=window.BK_FULL_DAYS; if(pre&&pre.length) for(var i=0;i<pre.length;i++){ var v=String(pre[i]); if(/^\d{4}-\d{2}-\d{2}/.test(v)) fullSet[v.slice(0,10)]=true; } })();
+  function ensureMonth(base){
+    var au=window.BK_AVAIL_URL; if(!au) return;
+    var y=base.getFullYear(), m=base.getMonth(), key=y+'-'+m;
+    if(monthState[key]) return; monthState[key]='loading';
+    fetch(au+(au.indexOf('?')>=0?'&':'?')+'year='+y+'&month='+(m+1),{credentials:'same-origin'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(data){ monthState[key]='done'; var u=(data&&data.unavailable_days)||[], ch=false;
+        for(var i=0;i<u.length;i++){ var s=String(u[i]); if(/^\d{4}-\d{2}-\d{2}/.test(s)&&!fullSet[s.slice(0,10)]){ fullSet[s.slice(0,10)]=true; ch=true; } }
+        if(ch) render(); })
+      .catch(function(){ monthState[key]='error'; });
+  }
   function buildMonth(base){
     var y=base.getFullYear(), m=base.getMonth();
     var first=new Date(y,m,1), lead=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
@@ -518,17 +550,18 @@ if (!empty($st)) {
     for(var i=0;i<7;i++) html+='<div class="bk-cal-dow">'+DOW[i]+'</div>';
     for(var e=0;e<lead;e++) html+='<button type="button" class="bk-cal-day is-empty" disabled></button>';
     for(var d=1;d<=days;d++){
-      var cur=new Date(y,m,d), cls='bk-cal-day', dis=cur<today;
+      var cur=new Date(y,m,d), isoCur=iso(cur), cls='bk-cal-day', full=!!fullSet[isoCur], dis=(cur<today)||full;
+      if(full) cls+=' is-full';
       if(startD&&endD&&cur>startD&&cur<endD) cls+=' in-range';
       if(same(cur,startD)) cls+=' range-start';
       if(same(cur,endD)) cls+=' range-end';
-      html+='<button type="button" class="'+cls+'"'+(dis?' disabled':'')+' data-d="'+iso(cur)+'">'+d+'</button>';
+      html+='<button type="button" class="'+cls+'"'+(dis?' disabled':'')+' data-d="'+isoCur+'">'+d+'</button>';
     }
     return html+'</div>';
   }
   function render(){
     var n=monthsToShow(), gh='', mh='';
-    for(var i=0;i<n;i++){ var b=new Date(view.getFullYear(),view.getMonth()+i,1); gh+=buildMonth(b); mh+='<span>'+MON[b.getMonth()]+' '+b.getFullYear()+'</span>'; }
+    for(var i=0;i<n;i++){ var b=new Date(view.getFullYear(),view.getMonth()+i,1); ensureMonth(b); gh+=buildMonth(b); mh+='<span>'+MON[b.getMonth()]+' '+b.getFullYear()+'</span>'; }
     calGrids.innerHTML=gh; calMonths.innerHTML=mh;
     calSummary.textContent = startD&&endD ? (fmt(startD)+' → '+fmt(endD)+'  ('+Math.round((endD-startD)/864e5)+' nights)') : (startD?'Select check-out':'Select your dates');
   }

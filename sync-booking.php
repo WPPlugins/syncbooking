@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.65.0
+Version: 1.66.0
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.65.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.66.0" );
 
 global $syncbooking_structure_data;
 
@@ -64,7 +64,26 @@ function syncbooking_register_settings() {
     register_setting('syncbooking-connect-group', 'syncbooking_contact_page_url', 'esc_url_raw');
     register_setting('syncbooking-connect-group','syncbooking_api_key_valid', 'intval');
     register_setting('syncbooking-connect-group', 'syncbooking_show_credit', 'intval'); // ✅ AGGIUNTO QUI
+    // Site Colors + Bar style salvati col bottone "Save Changes" del form Connect (niente reload)
+    register_setting('syncbooking-connect-group', 'syncbooking_color_model',  'sanitize_text_field');
+    register_setting('syncbooking-connect-group', 'syncbooking_bar_variant',  'sanitize_text_field');
+    register_setting('syncbooking-connect-group', 'syncbooking_color_custom', 'syncbooking_sanitize_custom_colors');
 
+}
+
+/* Sanitizza la palette personalizzata (array chiave=>hex), preservando le chiavi camelCase. */
+function syncbooking_sanitize_custom_colors( $input ) {
+    $allowed = array('pageBg','surface','ink','muted','line','primary','primaryDeep','primarySoft','rose','gold','headerText','footerText','barBg','barLabel','barText','barSubmitBg','barSubmitText','barSubmitHover');
+    $out = array();
+    if ( is_array( $input ) ) {
+        foreach ( $allowed as $k ) {
+            if ( isset( $input[ $k ] ) ) {
+                $hex = sanitize_hex_color( $input[ $k ] );
+                if ( $hex ) { $out[ $k ] = $hex; }
+            }
+        }
+    }
+    return $out;
 }
 add_action('admin_init', 'syncbooking_register_settings');
 
