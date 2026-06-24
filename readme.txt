@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.64.0
+Stable tag: 1.65.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -80,6 +80,9 @@ All JavaScript shipped with this plugin is custom and provided as readable (non-
 No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.65.0 =
+* Booking-bar calendar: sold-out days are now preloaded server-side for the two visible months (cached) and injected into the page, so they are struck through and disabled immediately without depending on the AJAX call; the proxy still serves further months when navigating. Admin: fixed the "Select Contact Page" row (select + View button) and the colour/bar-style selectable rows overflowing their card on mobile.
 
 = 1.64.0 =
 * Booking-bar calendar: the availability proxy now calls the correct endpoint (POST https://booking.syncbooking.com/api-availability/) using the sb_year/sb_month parameters, and reads the returned "unavailable_days" to strike through and disable sold-out days. Fixes the previous endpoint that returned 404.

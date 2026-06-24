@@ -123,12 +123,20 @@
     .syncbooking-settings input[type="url"]{ max-width:100% !important; }
     .syncbooking-settings img,
     .syncbooking-settings iframe{ max-width:100%; height:auto; }
-    /* contenitori inline flex (selettore pagine/articoli, swatch colori): stack/wrap pulito */
-    .syncbooking-settings [style*="display:flex"]{ flex-wrap:wrap; }
+    /* contenitori inline flex (gestisco sia "display:flex" sia "display: flex" con spazio) */
+    .syncbooking-settings [style*="display:flex"],
+    .syncbooking-settings [style*="display: flex"]{ flex-wrap:wrap; }
     .syncbooking-settings [style*="min-width:240px"]{ min-width:100% !important; }
     .syncbooking-settings [style*="max-width:440px"],
     .syncbooking-settings [style*="max-width:540px"],
-    .syncbooking-settings [style*="max-width:560px"]{ max-width:100% !important; }
+    .syncbooking-settings [style*="max-width:560px"]{ max-width:100% !important; box-sizing:border-box; }
+    /* select "Contact/Booking Page" + bottone View: vanno a capo, il select riempie la card */
+    .syncbooking-settings .syncbooking-select-edit-container{ flex-wrap:wrap; gap:8px; }
+    .syncbooking-settings .syncbooking-select-edit-container select{ width:100%; max-width:100% !important; }
+    .syncbooking-settings .syncbooking-select-edit-container .button{ margin-left:0 !important; }
+    /* righe selezionabili (modelli colore + stile barra): a piena larghezza, contenuto che va a capo */
+    .syncbooking-settings a[style*="max-width:440px"]{ width:100%; flex-wrap:wrap; }
+    .syncbooking-settings a[style*="max-width:440px"] span[style*="margin-left:auto"]{ margin-left:0 !important; }
     /* tab nav che vanno a capo */
     .syncbooking-settings .nav-tab-wrapper{ display:flex; flex-wrap:wrap; gap:4px; border-bottom:none; }
     .syncbooking-settings .nav-tab-wrapper .nav-tab{ margin:0; }

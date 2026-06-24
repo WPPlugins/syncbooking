@@ -49,6 +49,21 @@ function syncbooking_enqueue_bar_assets() {
         // Calendario: URL del proxy che restituisce i giorni pieni del mese (same-origin, no CORS)
         wp_localize_script('syncbooking-custom-bar', 'syncbooking_avail_url', admin_url('admin-ajax.php?action=syncbooking_avail'));
 
+        // Calendario: PRECARICO server-side i giorni pieni dei mesi visibili (mese corrente + successivo),
+        // così sono marcati subito senza dipendere dalla fetch ajax. La navigazione oltre usa il proxy.
+        $sid_pre   = isset($website_data['id']) ? (string) $website_data['id'] : '';
+        $full_days = array();
+        if ($sid_pre !== '') {
+            $y0 = (int) current_time('Y');
+            $m0 = (int) current_time('n');
+            for ($i = 0; $i < 2; $i++) {
+                $mm = $m0 + $i; $yy = $y0;
+                if ($mm > 12) { $mm -= 12; $yy++; }
+                $full_days = array_merge($full_days, syncbooking_unavailable_days($sid_pre, $yy, $mm));
+            }
+        }
+        wp_localize_script('syncbooking-custom-bar', 'syncbooking_full_days', array_values(array_unique($full_days)));
+
         // Colori barra: seguono la palette "Site Colors" (Custom override o derivati dal primario)
         $pal     = function_exists('syncbooking_color_palette') ? syncbooking_color_palette() : array();
         $primary = sanitize_hex_color($pal['primary'] ?? '#8a463f') ?: '#8a463f';
@@ -79,30 +94,33 @@ function syncbooking_enqueue_bar_assets() {
 add_action( 'wp_enqueue_scripts', 'syncbooking_enqueue_bar_assets' );
 
 /**
- * Proxy AJAX per la disponibilità del calendario della barra.
- * Interroga server-side l'API SyncBooking (niente CORS, id struttura nascosto)
- * e restituisce il JSON così com'è. La barra (bar.js) ne ricava i giorni pieni
- * dall'array "unavailable_days".
+ * Interroga (server-side, con cache transient) la disponibilità di un mese.
  *
  * Endpoint: POST https://booking.syncbooking.com/api-availability/
  *   body: structure=ID & sb_year=YYYY & sb_month=M
  * Si usano gli alias sb_year/sb_month (NON year/month) perché WordPress
  * intercetta "year" come query var interna e manda la richiesta in 404.
+ *
+ * @return array JSON decodificato dell'API ({success, unavailable_days[], ...}) o array() in errore.
  */
-function syncbooking_ajax_availability() {
-    $wd    = get_option( 'syncbooking_website_data', array() );
-    $sid   = isset( $wd['id'] ) ? (string) $wd['id'] : '';
-    $year  = isset( $_GET['year'] )  ? (int) $_GET['year']  : 0;
-    $month = isset( $_GET['month'] ) ? (int) $_GET['month'] : 0;
-
+function syncbooking_fetch_availability( $sid, $year, $month ) {
+    $sid   = (string) $sid;
+    $year  = (int) $year;
+    $month = (int) $month;
     if ( $sid === '' || $year < 2000 || $month < 1 || $month > 12 ) {
-        wp_send_json( array() );
+        return array();
+    }
+
+    $cache_key = 'sbk_avail_' . md5( $sid . '_' . $year . '_' . $month );
+    $cached    = get_transient( $cache_key );
+    if ( is_array( $cached ) ) {
+        return $cached;
     }
 
     $res = wp_remote_post(
         'https://booking.syncbooking.com/api-availability/',
         array(
-            'timeout' => 15,
+            'timeout' => 12,
             'body'    => array(
                 'structure' => $sid,
                 'sb_year'   => $year,
@@ -111,11 +129,35 @@ function syncbooking_ajax_availability() {
         )
     );
     if ( is_wp_error( $res ) || (int) wp_remote_retrieve_response_code( $res ) !== 200 ) {
-        wp_send_json( array() );
+        return array();
     }
 
     $data = json_decode( wp_remote_retrieve_body( $res ), true );
-    wp_send_json( is_array( $data ) ? $data : array() );
+    $data = is_array( $data ) ? $data : array();
+    set_transient( $cache_key, $data, 30 * MINUTE_IN_SECONDS );
+    return $data;
+}
+
+/**
+ * Solo l'elenco dei giorni pieni (ISO YYYY-MM-DD) di un mese.
+ */
+function syncbooking_unavailable_days( $sid, $year, $month ) {
+    $data = syncbooking_fetch_availability( $sid, $year, $month );
+    $days = ( isset( $data['unavailable_days'] ) && is_array( $data['unavailable_days'] ) ) ? $data['unavailable_days'] : array();
+    return array_values( array_filter( array_map( 'strval', $days ) ) );
+}
+
+/**
+ * Proxy AJAX (same-origin, id struttura nascosto) per la navigazione del calendario
+ * oltre i mesi precaricati. Restituisce il JSON dell'API così com'è.
+ */
+function syncbooking_ajax_availability() {
+    $wd    = get_option( 'syncbooking_website_data', array() );
+    $sid   = isset( $wd['id'] ) ? (string) $wd['id'] : '';
+    $year  = isset( $_GET['year'] )  ? (int) $_GET['year']  : 0;
+    $month = isset( $_GET['month'] ) ? (int) $_GET['month'] : 0;
+
+    wp_send_json( syncbooking_fetch_availability( $sid, $year, $month ) );
 }
 add_action( 'wp_ajax_syncbooking_avail', 'syncbooking_ajax_availability' );
 add_action( 'wp_ajax_nopriv_syncbooking_avail', 'syncbooking_ajax_availability' );

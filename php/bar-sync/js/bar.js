@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
         monthState[key]="done";
         var changed=false;
         parseFullDays(data,y,m).forEach(function(iso){ if(!fullSet[iso]){ fullSet[iso]=true; changed=true; } });
-        if(changed && dPop && !dPop.hidden) render();
+        if(changed) render();
       })
       .catch(function(){ monthState[key]="error"; });
   }
@@ -203,6 +203,14 @@ document.addEventListener("DOMContentLoaded", function () {
       .then(function(data){ go((data && data.url) ? data.url : "https://syncbooking.com"); })
       .catch(function(){ go("https://syncbooking.com"); });
   });
+
+  // --- seed full days preloaded server-side (visible months mark instantly, no ajax needed) ---
+  if (typeof syncbooking_full_days !== "undefined" && syncbooking_full_days && syncbooking_full_days.length){
+    for (var fi=0; fi<syncbooking_full_days.length; fi++){
+      var fv=String(syncbooking_full_days[fi]);
+      if (/^\d{4}-\d{2}-\d{2}/.test(fv)) fullSet[fv.slice(0,10)]=true;
+    }
+  }
 
   // --- initial state ---
   commit();
