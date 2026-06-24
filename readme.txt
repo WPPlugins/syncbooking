@@ -2,7 +2,7 @@
 Tags: booking, hotel, BNB, vacation, reservations  
 Requires at least: 5.0  
 Tested up to: 7.0  
-Stable tag: 1.63.0
+Stable tag: 1.64.0
 Requires PHP: 7.2  
 Contributors: automaticbnb  
 License: GPLv2 or later  
@@ -80,6 +80,9 @@ All JavaScript shipped with this plugin is custom and provided as readable (non-
 No build tools (npm, webpack, etc.) are required to use or extend this plugin. Developers may edit the provided source files directly.
 
 == Changelog ==
+
+= 1.64.0 =
+* Booking-bar calendar: the availability proxy now calls the correct endpoint (POST https://booking.syncbooking.com/api-availability/) using the sb_year/sb_month parameters, and reads the returned "unavailable_days" to strike through and disable sold-out days. Fixes the previous endpoint that returned 404.
 
 = 1.63.0 =
 * New "Booking bar style" setting: choose between the full bar (dates, guests and availability search) and a simple bar with just "Book Now" and "Contact Us" buttons. Both styles follow the same Site Colors model. The booking-bar calendar now marks sold-out/full days (struck through and not selectable), loaded per month from the structure's availability through a same-origin proxy. Removed unused leftover assets (Webflow scripts and badge images) from the plugin package.
