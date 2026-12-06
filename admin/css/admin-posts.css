@@ -1,0 +1,6 @@
+/* SyncBooking Hospitality - language columns of the Posts list */
+[class*="column-sbt_lang_"] { text-align:center; width:36px; }
+.sbt-post-lang-badge { align-items:center; display:inline-flex; font-size:17px; justify-content:center; line-height:1; position:relative; text-decoration:none; }
+.sbt-post-lang-missing { filter:grayscale(1); opacity:.4; }
+.sbt-post-lang-missing span { background:#2271b1; border-radius:50%; bottom:-3px; color:#fff; font:700 9px/13px system-ui,sans-serif; height:13px; position:absolute; right:-5px; text-align:center; width:13px; }
+.sbt-post-lang-missing:hover { filter:none; opacity:1; }

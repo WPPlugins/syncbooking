@@ -3,7 +3,7 @@
 Plugin Name: SyncBooking
 Plugin URI: http://syncbooking.com/plugin
 Description: Sync All Booking of your Hotel or BnB, and get new bookings!.
-Version: 1.66.0
+Version: 1.72.90
 Author: SyncBooking.com
 Author URI: http://syncbooking.com/
 License: GPLv2 or later
@@ -16,7 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 define( 'syncbooking_PLUGIN_FILE', __FILE__ );
 define( 'syncbooking_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'syncbooking_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'syncbooking_PLUGIN_VERSION', "1.66.0" );
+define( 'syncbooking_PLUGIN_VERSION', "1.72.90" );
+
+// Shared token identifying requests as coming from this plugin/theme pair to
+// admin.syncbooking.com. Defined once here so it's never duplicated in the
+// two payload builders below (appearance push + theme colours/menu push).
+define( 'SYNCBOOKING_SHARED_TOKEN', 'syncbooking_compressione021190' );
 
 global $syncbooking_structure_data;
 
@@ -32,7 +37,7 @@ function syncbooking_create_menu() {
         'syncbooking-settings',                        // Slug della pagina
         'syncbooking_settings_page',                  // Funzione di callback
         'dashicons-admin-generic',                     // Icona del menu
-        80                                             // Posizione nel menu
+        59                                             // Posizione nel menu (prima di "Aspetto", che è 60)
     );
 }
 add_action('admin_menu', 'syncbooking_create_menu');
@@ -68,7 +73,257 @@ function syncbooking_register_settings() {
     register_setting('syncbooking-connect-group', 'syncbooking_color_model',  'sanitize_text_field');
     register_setting('syncbooking-connect-group', 'syncbooking_bar_variant',  'sanitize_text_field');
     register_setting('syncbooking-connect-group', 'syncbooking_color_custom', 'syncbooking_sanitize_custom_colors');
+    // Menu interno del search-and-book (voci impostate nel plugin, mostrate direttamente)
+    register_setting('syncbooking-connect-group', 'syncbooking_internal_menu', 'syncbooking_sanitize_internal_menu');
+    // Sorgente del menu: 'structure' (menu della struttura SyncBooking/Tema) oppure 'custom' (voci create qui)
+    register_setting('syncbooking-connect-group', 'syncbooking_menu_source', 'syncbooking_sanitize_menu_source');
 
+}
+
+/* Sanitizza la sorgente menu: solo 'structure' o 'custom'. */
+function syncbooking_sanitize_menu_source( $input ) {
+    return ( $input === 'custom' ) ? 'custom' : 'structure';
+}
+
+/* Sanitizza il menu interno (array di voci {label, href, items:[{label,href}]}). */
+function syncbooking_sanitize_internal_menu( $input ) {
+    $out = array();
+    if ( is_array( $input ) ) {
+        foreach ( $input as $row ) {
+            if ( ! is_array( $row ) ) { continue; }
+            $label = isset( $row['label'] ) ? sanitize_text_field( $row['label'] ) : '';
+            $href  = isset( $row['href'] )  ? esc_url_raw( $row['href'] )          : '';
+            $items = array();
+            if ( ! empty( $row['items'] ) && is_array( $row['items'] ) ) {
+                foreach ( $row['items'] as $sub ) {
+                    if ( ! is_array( $sub ) ) { continue; }
+                    $sub_label = isset( $sub['label'] ) ? sanitize_text_field( $sub['label'] ) : '';
+                    $sub_href  = isset( $sub['href'] )  ? esc_url_raw( $sub['href'] )          : '';
+                    if ( $sub_label !== '' && $sub_href !== '' ) {
+                        $items[] = array( 'label' => $sub_label, 'href' => $sub_href );
+                    }
+                }
+            }
+            if ( $label === '' || ( $href === '' && ! $items ) ) { continue; }
+            $row_out = array( 'label' => $label, 'href' => $href );
+            if ( $items ) { $row_out['items'] = $items; }
+            $out[] = $row_out;
+        }
+    }
+    return $out;
+}
+
+/**
+ * Il tema SyncBooking Hospitality ha rinominato il proprio prefisso da sbt_ a
+ * syncthemehosp_ (richiesta della review di WordPress.org): prova prima il
+ * nuovo nome, poi il vecchio, cosi' funziona sia con la versione aggiornata
+ * del tema sia con un'eventuale copia piu' vecchia rimasta indietro. Ritorna
+ * il prefisso da usare, o null se il tema non e' attivo su questo sito.
+ */
+function syncbooking_active_theme_prefix() {
+    if ( function_exists( 'syncthemehosp_load_active_data' )
+      && function_exists( 'syncthemehosp_bootstrap_content' )
+      && function_exists( 'syncthemehosp_build_site_config' ) ) {
+        return 'syncthemehosp';
+    }
+    if ( function_exists( 'sbt_load_active_data' )
+      && function_exists( 'sbt_bootstrap_content' )
+      && function_exists( 'sbt_build_site_config' ) ) {
+        return 'sbt';
+    }
+    return null;
+}
+
+/**
+ * Menu risolto da inviare/mostrare: in modalità 'custom' usa le voci del plugin
+ * (link singoli o con sottomenu), altrimenti ('structure') il menu reale del
+ * tema SyncBooking - SOLO se il tema è attivo su questo sito, altrimenti nav
+ * vuoto (nessun fallback su dati salvati/sincronizzati altrove).
+ * Ritorna il nav nel formato {type:'link',label,href} / {type:'group',label,href,items:[...]}.
+ */
+function syncbooking_resolved_nav() {
+    $nav = array();
+    $menu_source = get_option( 'syncbooking_menu_source', 'structure' );
+
+    if ( $menu_source === 'custom' ) {
+        $plugin_menu = get_option( 'syncbooking_internal_menu', array() );
+        if ( is_array( $plugin_menu ) ) {
+            foreach ( $plugin_menu as $m ) {
+                if ( empty( $m['label'] ) ) { continue; }
+                $sub = array();
+                if ( ! empty( $m['items'] ) && is_array( $m['items'] ) ) {
+                    foreach ( $m['items'] as $s ) {
+                        if ( ! empty( $s['label'] ) && ! empty( $s['href'] ) ) {
+                            $sub[] = array( 'label' => $s['label'], 'href' => $s['href'] );
+                        }
+                    }
+                }
+                if ( $sub ) {
+                    $nav[] = array( 'type' => 'group', 'label' => $m['label'], 'href' => $m['href'] ?? '#', 'items' => $sub );
+                } elseif ( ! empty( $m['href'] ) ) {
+                    $nav[] = array( 'type' => 'link', 'label' => $m['label'], 'href' => $m['href'] );
+                }
+            }
+        }
+        return $nav;
+    }
+
+    // 'structure': menu reale del tema (stesse funzioni del tema), SOLO se attivo su questo sito
+    $theme_prefix = syncbooking_active_theme_prefix();
+    if ( null !== $theme_prefix ) {
+        $d = call_user_func( $theme_prefix . '_load_active_data' );
+        call_user_func_array( $theme_prefix . '_bootstrap_content', array(
+            &$d['IMG'], &$d['SITE'], &$d['NAV'], &$d['C'],
+            &$d['HOUSE_CARDS'], &$d['SERVICES'], &$d['TEXT'],
+            &$d['GALLERY'], &$d['WEDDING_GALLERY'], &$d['EXPERIENCES'],
+        ) );
+        $cfg = call_user_func( $theme_prefix . '_build_site_config', $d['NAV'], $d['SITE'], $d['IMG'] );
+        if ( ! empty( $cfg['nav'] ) && is_array( $cfg['nav'] ) ) {
+            return $cfg['nav'];
+        }
+    }
+    return $nav;
+}
+
+/* Normalizza il nav nello schema da inviare: link {type,label,href} e group {type,label,items:[{label,href}]}. */
+function syncbooking_nav_to_schema( $nav ) {
+    $out = array();
+    foreach ( (array) $nav as $item ) {
+        if ( ! is_array( $item ) ) { continue; }
+        $label = isset( $item['label'] ) ? (string) $item['label'] : '';
+        if ( $label === '' ) { continue; }
+        if ( ( $item['type'] ?? '' ) === 'group' && ! empty( $item['items'] ) && is_array( $item['items'] ) ) {
+            $items = array();
+            foreach ( $item['items'] as $sub ) {
+                if ( ! is_array( $sub ) || empty( $sub['label'] ) || ! isset( $sub['href'] ) ) { continue; }
+                $items[] = array( 'label' => (string) $sub['label'], 'href' => (string) $sub['href'] );
+            }
+            $out[] = array( 'type' => 'group', 'label' => $label, 'items' => $items );
+        } else {
+            $out[] = array( 'type' => 'link', 'label' => $label, 'href' => (string) ( $item['href'] ?? '#' ) );
+        }
+    }
+    return $out;
+}
+
+/* Costruisce il payload nello schema concordato (marker, colors.bar/site, menu risolto). */
+function syncbooking_appearance_payload() {
+    $c   = function_exists( 'syncbooking_color_palette' ) ? syncbooking_color_palette() : array();
+    $get = function ( $k, $def ) use ( $c ) {
+        return ( isset( $c[ $k ] ) && $c[ $k ] !== '' ) ? $c[ $k ] : $def;
+    };
+
+    $bar = array(
+        'barBg'          => $get( 'barBg', '#a98c5b' ),
+        'barLabel'       => $get( 'barLabel', '#e7d8c4' ),
+        'barText'        => $get( 'barText', '#ffffff' ),
+        'barSubmitBg'    => $get( 'barSubmitBg', '#8a7349' ),
+        'barSubmitText'  => $get( 'barSubmitText', '#ffffff' ),
+        'barSubmitHover' => $get( 'barSubmitHover', '#73362f' ),
+    );
+    $site = array(
+        'pageBg'      => $get( 'pageBg', '#f4efe5' ),
+        'surface'     => $get( 'surface', '#faf6ee' ),
+        'ink'         => $get( 'ink', '#2b2723' ),
+        'muted'       => $get( 'muted', '#7d7468' ),
+        'line'        => $get( 'line', '#e3dbcf' ),
+        'primary'     => $get( 'primary', '#a98c5b' ),
+        'primaryDeep' => $get( 'primaryDeep', '#8a7349' ),
+        'primarySoft' => $get( 'primarySoft', '#bca06f' ),
+        'rose'        => $get( 'rose', '#a98c5b' ),
+        'gold'        => $get( 'gold', '#a98c5b' ),
+        'headerText'  => $get( 'headerText', '#f4efe5' ),
+        'footerBg'    => $get( 'footerBg', $get( 'ink', '#2b2723' ) ),
+        'footerText'  => $get( 'footerText', '#f4efe5' ),
+    );
+
+    return array(
+        'marker'  => 'THEME_PLUGINSYNCBOOKING',
+        'website' => get_site_url(),
+        'api_key' => (string) get_option( 'syncbooking_api_key', '' ),
+        'token'   => SYNCBOOKING_SHARED_TOKEN,
+        'colors'  => array( 'bar' => $bar, 'site' => $site ),
+        'menu'    => syncbooking_nav_to_schema( syncbooking_resolved_nav() ),
+    );
+}
+
+/**
+ * Invia colori + menu al backend SyncBooking come JSON.
+ * Endpoint: POST https://admin.syncbooking.com/api-save-colors-menu
+ * Scatta: ad ogni salvataggio (settings-updated) e 1 volta al giorno (cron).
+ */
+function syncbooking_push_appearance() {
+    if ( '' === (string) get_option( 'syncbooking_api_key', '' ) ) {
+        return; // niente da sincronizzare finché la struttura non è collegata
+    }
+    $payload = syncbooking_appearance_payload();
+    wp_remote_post( 'https://admin.syncbooking.com/api-save-colors-menu', array(
+        'timeout' => 15,
+        'headers' => array( 'Content-Type' => 'application/json' ),
+        'body'    => wp_json_encode( $payload ),
+    ) );
+}
+
+/* Invio giornaliero automatico (oltre a quello su Save). */
+add_action( 'syncbooking_daily_appearance_push', 'syncbooking_push_appearance' );
+add_action( 'init', function () {
+    if ( ! wp_next_scheduled( 'syncbooking_daily_appearance_push' ) ) {
+        wp_schedule_event( time() + 3600, 'daily', 'syncbooking_daily_appearance_push' );
+    }
+} );
+register_deactivation_hook( __FILE__, function () {
+    $ts = wp_next_scheduled( 'syncbooking_daily_appearance_push' );
+    if ( $ts ) { wp_unschedule_event( $ts, 'syncbooking_daily_appearance_push' ); }
+} );
+
+/**
+ * Ascolta l'evento lanciato dal tema SyncBooking Hospitality (se attivo) quando
+ * i colori + il menu del sito attivo sono pronti da sincronizzare. Il tema non
+ * chiama piu' admin.syncbooking.com direttamente: costruisce il payload in
+ * locale e lancia solo questa azione; qui eseguiamo la vera richiesta, come
+ * POST separata da syncbooking_push_appearance() (dati e marker diversi: qui
+ * 'THEME_SYNCBOOKING' per l'aspetto reale del sito, li' 'THEME_PLUGINSYNCBOOKING'
+ * per le pagine di prenotazione generate dal plugin). Stessa identica forma
+ * della richiesta che il tema inviava prima direttamente.
+ */
+function syncbooking_push_theme_colors_menu( $payload, $api_key, $blocking = false ) {
+    if ( ! is_array( $payload ) || '' === (string) $api_key ) {
+        return;
+    }
+    $body = array(
+        'theme'   => 'THEME_SYNCBOOKING',
+        'token'   => SYNCBOOKING_SHARED_TOKEN,
+        'site'    => home_url( '/' ),
+        'api_key' => (string) $api_key,
+        'data'    => wp_json_encode( $payload ),
+    );
+    wp_remote_post( 'https://admin.syncbooking.com/api-save-colors-menu', array(
+        'timeout'   => $blocking ? 15 : 8,
+        'blocking'  => (bool) $blocking,
+        'sslverify' => true,
+        'headers'   => array( 'Accept' => 'application/json' ),
+        'body'      => $body,
+    ) );
+}
+// The SyncBooking Hospitality theme renamed its function/hook prefix from
+// sbt_ to syncthemehosp_ (WordPress.org "prefix too short" review feedback).
+// Listening on both names - old and new - means this plugin keeps working
+// regardless of which side (theme or plugin) happens to update first on a
+// given site, with no gap where a site running an old theme build and a
+// new plugin build (or vice versa) would silently stop syncing.
+add_action( 'sbt_colors_menu_ready', 'syncbooking_push_theme_colors_menu', 10, 3 );
+add_action( 'syncthemehosp_colors_menu_ready', 'syncbooking_push_theme_colors_menu', 10, 3 );
+
+/*
+ * The SyncBooking Hospitality theme no longer reads this plugin's API key on
+ * its own: WordPress.org requires a theme not to fetch or manage an API key.
+ * The theme asks for it through this filter instead, so the key stays owned by
+ * the plugin and the colours/menu sync keeps working as before.
+ */
+add_filter( 'syncthemehosp_integration_api_key', 'syncbooking_supply_theme_api_key' );
+function syncbooking_supply_theme_api_key( $key ) {
+    $own = get_option( 'syncbooking_api_key', '' );
+    return is_string( $own ) && '' !== $own ? $own : $key;
 }
 
 /* Sanitizza la palette personalizzata (array chiave=>hex), preservando le chiavi camelCase. */
@@ -215,11 +470,13 @@ function syncbooking_save_custom_colors() {
  * ============================================================ */
 if ( ! function_exists( 'syncbooking_color_palettes' ) ) {
     function syncbooking_color_palettes() {
-        $bar = array('barBg' => '#8a463f', 'barLabel' => '#e7bdb3', 'barText' => '#ffffff', 'barSubmitBg' => '#73362f', 'barSubmitText' => '#ffffff', 'barSubmitHover' => '#5e2a24');
+        // La barra segue il colore del modello: rosso per il Modello 1, oro per i Modelli 2/3.
+        $bar01   = array('barBg' => '#8a463f', 'barLabel' => '#e7bdb3', 'barText' => '#ffffff', 'barSubmitBg' => '#73362f', 'barSubmitText' => '#ffffff', 'barSubmitHover' => '#5e2a24');
+        $barGold = array('barBg' => '#a98c5b', 'barLabel' => '#ece0cf', 'barText' => '#ffffff', 'barSubmitBg' => '#8a7349', 'barSubmitText' => '#ffffff', 'barSubmitHover' => '#6f5b34');
         return array(
-            'theme01' => array_merge(array('label' => 'Model 1 — Warm Red',  'pageBg' => '#f6f2ea', 'surface' => '#fbf8f2', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e6dfd2', 'primary' => '#8a463f', 'primaryDeep' => '#73362f', 'primarySoft' => '#a8645a', 'rose' => '#b47e6e', 'gold' => '#a98c5b'), $bar),
-            'theme02' => array_merge(array('label' => 'Model 2 — Soft Gold',  'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $bar),
-            'theme03' => array_merge(array('label' => 'Model 3 — Soft Gold (alt)', 'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $bar),
+            'theme01' => array_merge(array('label' => 'Model 1 — Warm Red',  'pageBg' => '#f6f2ea', 'surface' => '#fbf8f2', 'ink' => '#2b2723', 'muted' => '#7d7468', 'line' => '#e6dfd2', 'primary' => '#8a463f', 'primaryDeep' => '#73362f', 'primarySoft' => '#a8645a', 'rose' => '#b47e6e', 'gold' => '#a98c5b'), $bar01),
+            'theme02' => array_merge(array('label' => 'Model 2 — Soft Gold',  'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $barGold),
+            'theme03' => array_merge(array('label' => 'Model 3 — Soft Gold (alt)', 'pageBg' => '#f4efe5', 'surface' => '#faf6ee', 'ink' => '#2a2521', 'muted' => '#7a7164', 'line' => '#e4dccd', 'primary' => '#a98c5b', 'primaryDeep' => '#8a7349', 'primarySoft' => '#bca06f', 'rose' => '#b18a5f', 'gold' => '#a98c5b'), $barGold),
         );
     }
 }
@@ -329,8 +586,65 @@ function syncbooking_do_check_update() {
     delete_site_transient( 'update_plugins' );
     if ( function_exists( 'wp_clean_plugins_cache' ) ) { wp_clean_plugins_cache( true ); }
     wp_update_plugins();
+
+    $basename = plugin_basename( syncbooking_PLUGIN_FILE );
+
+    // Cosa offre WordPress (servizio update-check)
+    $wp_offer = '';
+    $tr = get_site_transient( 'update_plugins' );
+    if ( $tr && isset( $tr->response[ $basename ]->new_version ) ) {
+        $wp_offer = (string) $tr->response[ $basename ]->new_version;
+    }
+
+    // Versione realmente pubblicata su WordPress.org (info API)
+    $org_latest = '';
+    $info = wp_remote_get( 'https://api.wordpress.org/plugins/info/1.0/syncbooking.json', array( 'timeout' => 10 ) );
+    if ( ! is_wp_error( $info ) ) {
+        $data = json_decode( wp_remote_retrieve_body( $info ), true );
+        if ( is_array( $data ) && ! empty( $data['version'] ) ) { $org_latest = (string) $data['version']; }
+    }
+
+    set_transient( 'syncbooking_update_check_result', array(
+        'installed'  => syncbooking_PLUGIN_VERSION,
+        'wp_offer'   => $wp_offer,
+        'org_latest' => $org_latest,
+    ), 5 * MINUTE_IN_SECONDS );
+
     wp_safe_redirect( admin_url( 'plugins.php?syncbooking_checked=1' ) );
     exit;
+}
+
+// Notice con l'esito del "Check for updates" (installata vs WordPress.org vs offerta da WP)
+add_action( 'admin_notices', 'syncbooking_update_check_notice' );
+function syncbooking_update_check_notice() {
+    if ( empty( $_GET['syncbooking_checked'] ) || ! current_user_can( 'update_plugins' ) ) {
+        return;
+    }
+    $r = get_transient( 'syncbooking_update_check_result' );
+    if ( ! is_array( $r ) ) { return; }
+    delete_transient( 'syncbooking_update_check_result' );
+
+    $installed = esc_html( $r['installed'] ?? '?' );
+    $org       = (string) ( $r['org_latest'] ?? '' );
+    $offer     = (string) ( $r['wp_offer'] ?? '' );
+    $dl        = 'https://downloads.wordpress.org/plugin/syncbooking.zip';
+
+    if ( $offer !== '' ) {
+        $cls  = 'notice-warning';
+        $main = sprintf( 'An update is available: version %s. Update it from the Plugins list above.', esc_html( $offer ) );
+    } elseif ( $org !== '' && version_compare( $org, (string) ( $r['installed'] ?? '0' ), '>' ) ) {
+        $cls  = 'notice-warning';
+        $main = sprintf(
+            'WordPress.org already has version %1$s, but WordPress\'s automatic update service has not picked it up yet (still offering nothing). Download and install it manually here: <a href="%2$s" target="_blank" rel="noopener">%2$s</a> — your plugin folder is "syncbooking", so it updates in place.',
+            esc_html( $org ), esc_url( $dl )
+        );
+    } else {
+        $cls  = 'notice-success';
+        $main = sprintf( 'You are running the latest version (%s).', $installed );
+    }
+
+    echo '<div class="notice ' . esc_attr( $cls ) . ' is-dismissible"><p><strong>SyncBooking — Check for updates</strong><br>' . wp_kses_post( $main ) . '</p>'
+       . '<p style="color:#666;margin:0;">Installed: <code>' . $installed . '</code> &middot; WordPress.org latest: <code>' . esc_html( $org !== '' ? $org : 'n/a' ) . '</code> &middot; Update offered by WordPress: <code>' . esc_html( $offer !== '' ? $offer : 'none' ) . '</code></p></div>';
 }
 
 /**
@@ -447,6 +761,11 @@ function syncbooking_settings_page() {
         update_option( 'syncbooking_bar_variant', in_array($bv, array('1','2'), true) ? $bv : '1' );
     }
 
+    // Dopo un salvataggio (Save Changes) invia colori + menu al backend SyncBooking
+    if ( ! empty($_GET['settings-updated']) && current_user_can('manage_options') ) {
+        syncbooking_push_appearance();
+    }
+
     // Ottieni le istruzioni tradotte
     $instructions = syncbooking_get_instructions();
 
@@ -491,7 +810,7 @@ function syncbooking_settings_page() {
             <a href="?page=syncbooking-settings&syncbooking_lang=en" class="button button-small <?php echo $admin_lang === 'en' ? 'button-primary' : ''; ?>">EN</a>
             <a href="?page=syncbooking-settings&syncbooking_lang=it" class="button button-small <?php echo $admin_lang === 'it' ? 'button-primary' : ''; ?>">IT</a>
         </div>
-        <h1><?php echo esc_html($locale_instructions['title']); ?></h1>
+        <h1><?php echo esc_html($locale_instructions['title']); ?> <span style="font-size:13px;color:#787c82;font-weight:400;vertical-align:middle;">v<?php echo esc_html(syncbooking_PLUGIN_VERSION); ?></span></h1>
         
         <?php
         // Mostra le notifiche se ci sono
@@ -502,45 +821,28 @@ function syncbooking_settings_page() {
             <a href="?page=syncbooking-settings&tab=connect" class="nav-tab <?php echo esc_html($active_tab) == 'connect' ? 'nav-tab-active' : ''; ?>">
                 <?php esc_html_e('Connect', 'syncbooking'); ?>
             </a>
-            <a href="https://admin.syncbooking.com/dashboard" class="nav-tab" target="_blank">
-                <?php esc_html_e('Bookings', 'syncbooking'); ?>
+            <a href="https://admin.syncbooking.com" class="nav-tab" target="_blank">
+                <?php esc_html_e('Edit Structure', 'syncbooking'); ?>
             </a>
-            <a href="https://admin.syncbooking.com/general" class="nav-tab" target="_blank">
-                <?php esc_html_e('Structure', 'syncbooking'); ?>
-            </a>
-            <a href="https://admin.syncbooking.com/website" class="nav-tab" target="_blank">
-                <?php esc_html_e('Graphics', 'syncbooking'); ?>
-            </a>
-            <a href="https://admin.syncbooking.com/rooms" class="nav-tab" target="_blank">
-                <?php esc_html_e('Room Data', 'syncbooking'); ?>
-            </a>
-            <a href="https://admin.syncbooking.com/prices" class="nav-tab" target="_blank">
-                <?php esc_html_e('Prices', 'syncbooking'); ?>
-            </a>
-            <a href="https://admin.syncbooking.com/calendar" class="nav-tab" target="_blank">
-                <?php esc_html_e('Calendar', 'syncbooking'); ?>
+            <a href="https://admin.syncbooking.com" class="nav-tab" target="_blank">
+                <?php esc_html_e('Contact', 'syncbooking'); ?>
             </a>
         </h2>
 
 
-        <form method="post" action="options.php">
-            <?php settings_fields('syncbooking-settings-group'); ?>
-            <?php do_settings_sections('syncbooking-settings-group'); ?>
-            <?php wp_nonce_field('syncbooking_save_custom_bar_pages', 'syncbooking_nonce'); ?>
+        <?php
+        // NIENTE <form> wrapper qui: la tab "connect" include già il proprio form
+        // (gruppo syncbooking-connect-group). Un form esterno annidato rompeva il
+        // salvataggio delle opzioni (barra, colori, ecc.).
+        echo '<!-- Debug: tab_file = ' . esc_html($tab_file) . ' -->';
 
-            <?php
-            // Debugging: mostra il percorso del file
-            // Commenta o rimuovi questa linea dopo aver verificato
-            echo '<!-- Debug: tab_file = ' . esc_html($tab_file) . ' -->';
-
-            // Include la scheda attiva
-            if (file_exists($tab_file)) {
-                include $tab_file;
-            } else {
-                echo '<p>' . esc_html('La scheda richiesta non esiste.', 'syncbooking') . '</p>';
-            }
-            ?>
-        </form>
+        // Include la scheda attiva (porta con sé il suo <form> e il bottone Save)
+        if (file_exists($tab_file)) {
+            include $tab_file;
+        } else {
+            echo '<p>' . esc_html('La scheda richiesta non esiste.', 'syncbooking') . '</p>';
+        }
+        ?>
     </div>
     <?php
 }
@@ -612,7 +914,7 @@ function syncbooking_enqueue_admin_scripts($hook) {
     wp_enqueue_script('wp-color-picker');
 
     // Script personalizzati per il plugin
-    wp_enqueue_script('syncbooking-admin-js', plugin_dir_url(__FILE__) . 'admin/js/syncbooking-admin.js', array('jquery', 'wp-color-picker'), '1.0.0', true);
+    wp_enqueue_script('syncbooking-admin-js', plugin_dir_url(__FILE__) . 'admin/js/syncbooking-admin.js', array('jquery', 'wp-color-picker'), syncbooking_PLUGIN_VERSION, true);
 }
 add_action('admin_enqueue_scripts', 'syncbooking_enqueue_admin_scripts');
 
@@ -760,22 +1062,35 @@ function syncbooking_render_page_selection() {
     $L = function ($en, $it) use ($lang) { return $lang === 'it' ? $it : $en; };
     $excl = array('syncbooking-template.php', 'syncbooking-template-manage.php');
 
-    $render_items = function ($posts) use ($selected, $excl) {
+    // Le pagine che il plugin genera da solo - prenotazione e gestione - non possono
+    // ospitare la barra. Si scartano QUI, prima di contarle: il titolo diceva
+    // "Pages (2)" sopra una lista vuota, perche' contava anche quelle due.
+    $ammessi = function ($elenco) use ($excl) {
+        $buoni = array();
+        foreach ($elenco as $p) {
+            if (in_array(get_post_meta($p->ID, '_wp_page_template', true), $excl, true)) continue;
+            $buoni[] = $p;
+        }
+        return $buoni;
+    };
+    $render_items = function ($posts) use ($selected) {
         foreach ($posts as $p) {
-            $tpl = get_post_meta($p->ID, '_wp_page_template', true);
-            if (in_array($tpl, $excl, true)) continue;
             echo '<li style="break-inside:avoid;"><label><input type="checkbox" class="sbk-bar-cb" name="syncbooking_custom_bar_pages[]" value="' . esc_attr($p->ID) . '" ' . checked(in_array($p->ID, $selected), true, false) . '> ' . esc_html(get_the_title($p->ID)) . '</label></li>';
         }
     };
-    $pages = get_posts(array('post_type' => 'page', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
-    $posts = get_posts(array('post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC'));
+    $pages = $ammessi(get_posts(array('post_type' => 'page', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC')));
+    $posts = $ammessi(get_posts(array('post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC')));
 
     echo '<div class="syncbooking-card jetpack-style">';
-    echo '<h3>' . esc_html($L('4. Select Pages or Posts for Custom Top Bar', '4. Seleziona Pagine o Articoli per la Top Bar personalizzata')) . '</h3>';
+    echo '<h3>' . esc_html($L('5. Select Pages or Posts for Custom Top Bar', '5. Seleziona Pagine o Articoli per la Top Bar personalizzata')) . '</h3>';
     echo '<ul class="syncbooking-steps">';
     echo '<li>' . esc_html($L('Select which pages or posts should display the custom navigation bar.', 'Seleziona quali pagine o articoli devono mostrare la barra di navigazione personalizzata.')) . '</li>';
-    echo '<li>' . esc_html($L('If none is selected, the Home page will be used by default.', 'Se non selezioni nulla, verrà usata la Home di default.')) . '</li>';
+    echo '<li>' . esc_html($L('Tick nothing and the bar appears nowhere: there is no page it falls back to.', 'Se non spunti niente la barra non compare da nessuna parte: non c\'e\' una pagina di ripiego.')) . '</li>';
     echo '</ul>';
+
+    if (empty($selected)) {
+        echo '<div class="notice notice-warning inline" style="margin:0 0 14px;"><p>' . esc_html($L('The bar is not showing anywhere right now, because no page is ticked.', 'In questo momento la barra non compare da nessuna parte, perche\' non e\' spuntata nessuna pagina.')) . '</p></div>';
+    }
 
     echo '<p style="margin:6px 0 14px;">';
     echo '<button type="button" class="button" onclick="sbkBarToggle(true)">' . esc_html($L('Select all', 'Seleziona tutto')) . '</button> ';
@@ -783,27 +1098,24 @@ function syncbooking_render_page_selection() {
     echo '</p>';
 
     $box = 'max-height:300px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px;padding:10px 10px 10px 26px;margin:0;';
+    $colonna = function ($titolo, $lista, $vuoto) use ($box, $render_items) {
+        echo '<div style="flex:1;min-width:240px;"><h4 style="margin:0 0 6px;">' . esc_html($titolo) . ' (' . count($lista) . ')</h4>';
+        if (!$lista) {
+            echo '<p class="description" style="margin:0;">' . esc_html($vuoto) . '</p></div>';
+            return;
+        }
+        echo '<ul style="' . $box . '">';
+        $render_items($lista);
+        echo '</ul></div>';
+    };
     echo '<div style="display:flex;gap:26px;flex-wrap:wrap;">';
-    echo '<div style="flex:1;min-width:240px;"><h4 style="margin:0 0 6px;">' . esc_html($L('Pages', 'Pagine')) . ' (' . count($pages) . ')</h4>';
-    echo '<ul style="' . $box . '">';
-    $render_items($pages);
-    echo '</ul></div>';
-    echo '<div style="flex:1;min-width:240px;"><h4 style="margin:0 0 6px;">' . esc_html($L('Posts', 'Articoli')) . ' (' . count($posts) . ')</h4>';
-    echo '<ul style="' . $box . '">';
-    $render_items($posts);
-    echo '</ul></div>';
+    $colonna($L('Pages', 'Pagine'), $pages, $L('No page where the bar can go: the booking and manage pages are the plugin\'s own.', 'Nessuna pagina su cui mettere la barra: quelle di prenotazione e gestione sono del plugin.'));
+    $colonna($L('Posts', 'Articoli'), $posts, $L('No post where the bar can go.', 'Nessun articolo su cui mettere la barra.'));
     echo '</div>';
     echo '<script>function sbkBarToggle(v){document.querySelectorAll(".sbk-bar-cb").forEach(function(c){c.checked=v;});}</script>';
     echo '</div>';
     // (Vecchia card "Site Colors" rimossa: i colori ora si scelgono dal picker "Site Colors" sopra.)
 
-    // Fallback automatico alla homepage se nulla è selezionato
-    if (empty($selected)) {
-        $home_id = get_option('syncbooking_page_on_front');
-        if ($home_id) {
-            update_option('syncbooking_custom_bar_pages', [$home_id]);
-        }
-    }
 }
 
 
@@ -840,10 +1152,46 @@ function syncbooking_custom_translate($text) {
     return $text;
 }
 
+/**
+ * Where a booking API lives, asked for by name.
+ *
+ * Search, availability and the Manage-booking email moved from
+ * booking.syncbooking.com to admin.syncbooking.com on 15 October 2026. The old
+ * addresses still answer by forwarding the request, so nothing breaks either
+ * way; asking the admin directly just skips a hop.
+ *
+ * It is a function and not five strings because it used to be five strings, in
+ * three files, and that is the only reason moving them cost a release. The
+ * checkout is not here on purpose: that one stays on booking, with WooCommerce.
+ *
+ * @param string $cosa 'search', 'availability' or 'send-email'.
+ */
+function syncbooking_api_url( $cosa ) {
+    $indirizzi = array(
+        'search'       => 'https://admin.syncbooking.com/api/booking/search',
+        'availability' => 'https://admin.syncbooking.com/api/booking/availability',
+        'send-email'   => 'https://admin.syncbooking.com/api/booking/send-email',
+    );
+    $url = isset( $indirizzi[ $cosa ] ) ? $indirizzi[ $cosa ] : '';
+
+    /** Lets a site send these somewhere else without editing the plugin. */
+    return (string) apply_filters( 'syncbooking_api_url', $url, $cosa );
+}
+
 //----------------------BARRA---------------------------------------------------//
 include plugin_dir_path(__FILE__) . 'sync-bar.php';
-//----------------------ASSET TEMA (download da remoto)-------------------------//
-include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-assets.php';
+//----------------------FOTO DEL TEMA HOSPITALITY (importazione + pulizia)-------//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-photos.php';
+//----------------------VERSIONI SALVATE DEI CONTENUTI--------------------------//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-versions.php';
+//----------------------MANUTENZIONE CHE IL TEMA NON PUO' PIU' FARE-------------//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-upkeep.php';
+//----------------------MODULI DI CONTATTO DEL DESIGN (Contact Form 7)-----------//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-forms.php';
+//----------------------IMPOSTAZIONI DEL SITO (ex schermata del tema)----------//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-settings.php';
+//----------------------LINGUE DELLE PAGINE ED EDITOR (ex funzioni del tema)----//
+include plugin_dir_path(__FILE__) . 'php/theme-sync/functions/theme-content.php';
 
 function syncbooking_dequeue_unwanted_assets() {
     global $post;

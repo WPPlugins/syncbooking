@@ -20,8 +20,8 @@
     /* ---- Brand ---- */
     brand: {
       name: "Villa Rosa Resort",
-      logo:       "https://villarosaresort.it/wp-content/uploads/syncbooking-theme/theme01/2025/02/logo02-white-villarosaresort-conversano.png",
-      logoFooter: "https://villarosaresort.it/wp-content/uploads/syncbooking-theme/theme01/2025/02/logo02-white-villarosaresort-conversano.png",
+      logo:       "assets/images/logo.png",
+      logoFooter: "assets/images/logo.png",
       bookingUrl: "https://syncbooking.com"   // "Book Now" button target
     },
 
@@ -49,14 +49,6 @@
       headerText:  "",          // desktop nav link colour (default: warm cream)
       footerBg:    "",          // footer background (default: primary)
       footerText:  "",          // footer text colour (default: soft rose)
-
-      /* — Bottom booking bar (home-with-bar) — */
-      barBg:          "#8a463f",  // bar background behind the fields
-      barLabel:       "#e7bdb3",  // field labels: Arrival→Departure, Houses, Guests, Kids
-      barText:        "#ffffff",  // input/select values (dates, numbers)
-      barSubmitBg:    "#73362f",  // "Check availability" button background
-      barSubmitText:  "#ffffff",  // "Check availability" button text
-      barSubmitHover: "#5e2a24"   // "Check availability" button hover background
     },
 
     /* ---- Main navigation (order matters) ----
@@ -117,6 +109,14 @@
   };
   /* =================== END CONFIG =================== */
 
+  /* Interface labels: CONFIG.i18n is printed by the theme through the WordPress
+     translation functions, so these follow the site's language. The English
+     words below are only the fallback for running this file without WordPress. */
+  var SBTW_I18N = CONFIG.i18n || {};
+  function sbtwT(key, fallback){
+    return String(SBTW_I18N[key] || fallback).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
 
   var BASE = document.body.getAttribute('data-base') || '';
   var page = document.body.getAttribute('data-page') || '';
@@ -130,9 +130,7 @@
       pageBg:'--bg', surface:'--surface', ink:'--ink', muted:'--muted', line:'--line',
       primary:'--green', primaryDeep:'--green-deep', primarySoft:'--green-soft',
       rose:'--rose', gold:'--gold',
-      headerText:'--sbtw-header-text', footerBg:'--sbtw-footer-bg', footerText:'--sbtw-footer-text',
-      barBg:'--sb-bar-bg', barLabel:'--sb-bar-label', barText:'--sb-bar-text',
-      barSubmitBg:'--sb-submit-bg', barSubmitText:'--sb-submit-text', barSubmitHover:'--sb-submit-hover'
+      headerText:'--sbtw-header-text', footerBg:'--sbtw-footer-bg', footerText:'--sbtw-footer-text'
     }, css = '';
     for(var k in map){
       if(c[k]){ var v = [].concat(map[k]); for(var i=0;i<v.length;i++){ css += v[i]+':'+c[k]+';'; } }
@@ -188,10 +186,10 @@
 
   var header =
   '<header id="hdr">'+
-    '<a class="sbtw-logo" href="'+url('home.html')+'"><img src="'+CONFIG.brand.logo+'" alt="'+esc(CONFIG.brand.name)+'" /></a>'+
+    '<a class="sbtw-logo" href="'+url('home.html')+'"><img src="'+url(CONFIG.brand.logo)+'" alt="'+esc(CONFIG.brand.name)+'" /></a>'+
     '<nav class="sbtw-main">'+ navHTML +'</nav>'+
     '<div class="sbtw-actions-desktop">'+ langToggle +'</div>'+
-    '<button class="sbtw-burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>'+
+    '<button class="sbtw-burger" id="burger" aria-label="'+sbtwT('menu','Menu')+'"><span></span><span></span><span></span></button>'+
   '</header>';
 
   /* ---- build drawer (mobile) from the same CONFIG.nav ---- */
@@ -215,10 +213,10 @@
 
   var drawer =
   '<div class="sbtw-drawer" id="drawer">'+
-    '<button class="sbtw-close" id="closeDrawer" aria-label="Close">&times;</button>'+
+    '<button class="sbtw-close" id="closeDrawer" aria-label="'+sbtwT('close','Close')+'">&times;</button>'+
     drawerNav +
     '<div class="sbtw-lang-m">'+
-      '<span class="sbtw-lang-m-label">Language</span>'+
+      '<span class="sbtw-lang-m-label">'+sbtwT('language','Language')+'</span>'+
       '<div class="sbtw-lang-m-row">'+ drawerLangs +'</div>'+
     '</div>'+
   '</div>';
@@ -237,7 +235,7 @@
     '<div class="sbtw-wrap">'+
       '<div class="sbtw-foot-grid">'+
         '<div class="sbtw-reveal sbtw-foot-logo">'+
-          '<a class="sbtw-logo" href="'+url('home.html')+'"><img src="'+CONFIG.brand.logoFooter+'" alt="'+esc(CONFIG.brand.name)+'" /></a>'+
+          '<a class="sbtw-logo" href="'+url('home.html')+'"><img src="'+url(CONFIG.brand.logoFooter)+'" alt="'+esc(CONFIG.brand.name)+'" /></a>'+
         '</div>'+
         '<div class="sbtw-reveal">'+
           '<h4>'+esc(F.addressTitle)+'</h4>'+
@@ -259,8 +257,8 @@
     '</div>'+
   '</footer>';
 
-  var totop = '<button class="sbtw-totop" id="totop" aria-label="Scroll to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>';
-  var lightbox = '<div class="sbtw-lightbox" id="lightbox"><button class="sbtw-lx-close" aria-label="Close">&times;</button><button class="sbtw-lx-nav sbtw-lx-prev" aria-label="Previous">&#8249;</button><div class="sbtw-lx-stage"><img alt="" /><span class="sbtw-lx-count"></span></div><button class="sbtw-lx-nav sbtw-lx-next" aria-label="Next">&#8250;</button></div>';
+  var totop = '<button class="sbtw-totop" id="totop" aria-label="'+sbtwT('scrollTop','Scroll to top')+'"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>';
+  var lightbox = '<div class="sbtw-lightbox" id="lightbox"><button class="sbtw-lx-close" aria-label="'+sbtwT('close','Close')+'">&times;</button><button class="sbtw-lx-nav sbtw-lx-prev" aria-label="'+sbtwT('previous','Previous')+'">&#8249;</button><div class="sbtw-lx-stage"><img alt="" /><span class="sbtw-lx-count"></span></div><button class="sbtw-lx-nav sbtw-lx-next" aria-label="'+sbtwT('next','Next')+'">&#8250;</button></div>';
 
   // inject
   document.body.insertAdjacentHTML('afterbegin', header + drawer);
@@ -308,7 +306,7 @@
     imgs.forEach(function(im, n){
       var d = document.createElement('button');
       d.type = 'button';
-      d.setAttribute('aria-label', 'Go to photo ' + (n+1));
+      d.setAttribute('aria-label', String(SBTW_I18N.goToPhoto || 'Go to photo %d').replace('%d', n+1));
       d.addEventListener('click', function(e){ e.stopPropagation(); go(n); restart(); });
       if(dotsWrap) dotsWrap.appendChild(d);
     });
@@ -327,34 +325,52 @@
     go(0); restart();
   });
 
-  // ---- lightbox (binds to any img[data-lightbox]) ----
+  // ---- lightbox (binds to any img[data-lightbox], scanned live so content added
+  // later - AJAX search results, Split Booking cards, etc. - works too) ----
   var lb = document.getElementById('lightbox');
   var lbImg = lb.querySelector('img');
   var lbCount = lb.querySelector('.sbtw-lx-count');
-  var imgs = [].slice.call(document.querySelectorAll('img[data-lightbox]'));
+  var imgs = [];
   var idx = 0;
+  // Raccoglie SOLO le immagini della stessa galleria (struttura in alto, o la
+  // singola stanza/mosaico), non tutte quelle della pagina: altrimenti "All
+  // Photos" di una sezione scorreva anche tra le foto delle altre sezioni.
+  var LB_SCOPE_SEL = '.bk-room-media, .bk-gallery-grid, .sbtw-mosaic, .bk-included-room';
+  function collectImgs(scopeEl){
+    var root = scopeEl || document;
+    return [].slice.call(root.querySelectorAll('img[data-lightbox]'));
+  }
   function show(i){
     idx = (i + imgs.length) % imgs.length;
     lbImg.src = imgs[idx].getAttribute('data-full') || imgs[idx].src;
     if(lbCount) lbCount.textContent = (idx+1) + ' / ' + imgs.length;
   }
   function openAt(i){ show(i); lb.classList.add('sbtw-open'); }
-  imgs.forEach(function(im, i){ im.addEventListener('click', function(){ openAt(i); }); });
+  document.addEventListener('click', function(e){
+    var im = e.target.closest('img[data-lightbox]');
+    if(!im) return;
+    var scope = im.closest(LB_SCOPE_SEL) || document;
+    imgs = collectImgs(scope);
+    openAt(Math.max(0, imgs.indexOf(im)));
+  });
   // "Show all photos" buttons open the lightbox at the first image of their mosaic
   document.querySelectorAll('.sbtw-m-allbtn').forEach(function(btn){
     btn.addEventListener('click', function(){
-      var first = btn.closest('.sbtw-mosaic').querySelector('img[data-lightbox]');
-      openAt(Math.max(0, imgs.indexOf(first)));
+      var scope = btn.closest('.sbtw-mosaic');
+      imgs = collectImgs(scope);
+      var first = scope ? scope.querySelector('img[data-lightbox]') : null;
+      openAt(first ? Math.max(0, imgs.indexOf(first)) : 0);
     });
   });
   // booking page: "All Photos" (room) + gallery grid button open the lightbox
-  document.querySelectorAll('.bk-room-allphotos, .bk-gallery-allbtn').forEach(function(btn){
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      var scope = btn.closest('.bk-room-media') || btn.closest('.bk-gallery-grid') || document;
-      var first = scope.querySelector('img[data-lightbox]');
-      openAt(first ? Math.max(0, imgs.indexOf(first)) : 0);
-    });
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('.bk-room-allphotos, .bk-gallery-allbtn');
+    if(!btn) return;
+    e.preventDefault();
+    var scope = btn.closest('.bk-room-media') || btn.closest('.bk-gallery-grid') || document;
+    imgs = collectImgs(scope);
+    var first = scope.querySelector('img[data-lightbox]');
+    openAt(first ? Math.max(0, imgs.indexOf(first)) : 0);
   });
   lb.querySelector('.sbtw-lx-close').addEventListener('click', function(){ lb.classList.remove('sbtw-open'); });
   lb.querySelector('.sbtw-lx-prev').addEventListener('click', function(e){ e.stopPropagation(); show(idx-1); });

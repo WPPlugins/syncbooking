@@ -130,38 +130,32 @@ if ( $new_status !== $old_status ) {
     <?php do_settings_sections('syncbooking-connect-group'); ?>
 
     <div class="syncbooking-connect">
-        <!-- Header with WhatsApp support -->
-        <div class="syncbooking-header">
-            <h1>Assistenza Clienti</h1>
-            <p><?php echo esc_html($t['support_message']); ?></p>
-            <a href="https://wa.me/393281214790" target="_blank" class="button button-primary">
-                <?php echo esc_html($t['whatsapp_button']); ?>
-            </a>
-        </div>
-        
-        <h2><?php echo esc_html($t['connect_your_website']); ?></h2>
-        
         <!-- Hidden field with site URL -->
         <input type="hidden" id="syncbooking_website" name="syncbooking_website" value="<?php echo esc_url(get_site_url()); ?>" />
 
         <div class="syncbooking-cards">
-            <!-- 🟢 Card API Key (with "Connect" button) + how-to-connect steps -->
+            <!-- 🟢 Card 1: API Key (with "Connect" button) + how-to-connect steps + credit -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($validationMessage); ?></h3>
-                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title']); ?></p>
+                <h3>1. <?php echo esc_html($validationMessage); ?></h3>
+                <!-- spiegazione attivazione (spostata sopra, vicino agli step) -->
+                <p><?php echo wp_kses_post( $t['activate_instructions'] ); ?></p>
                 <ul class="syncbooking-steps">
                     <li><?php echo esc_html($t['connection_steps_step1']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step2']); ?></li>
                     <li><?php echo esc_html($t['connection_steps_step3']); ?></li>
                 </ul>
-                <p><?php echo esc_html($t['insert_api_key']); ?></p>
+                <p><?php echo ($lang === 'it')
+                    ? 'La API Key viene compilata automaticamente cliccando “Connect to SyncBooking”; non è modificabile a mano.'
+                    : 'Your API Key is filled automatically when you click “Connect to SyncBooking”; it cannot be edited manually.'; ?></p>
 
                 <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                     <input type="text"
                            id="syncbooking_api_key"
                            name="syncbooking_api_key"
                            value="<?php echo esc_attr($apiKey); ?>"
-                           class="regular-text" />
+                           class="regular-text"
+                           readonly
+                           style="background:#f6f7f7;cursor:not-allowed;" />
 
                     <button type="button"
                             class="button"
@@ -171,22 +165,38 @@ if ( $new_status !== $old_status ) {
                     </button>
                 </div>
 
-                <p class="description">
-                    <?php echo wp_kses_post( $t['activate_instructions'] ); ?>
+                <!-- Visible Credit Preferences (spostato qui, sotto le istruzioni di attivazione) -->
+                <p style="margin-top:6px;">
+                    <label>
+                       <input type="hidden" name="syncbooking_show_credit" value="0" />
+                       <input type="checkbox" name="syncbooking_show_credit" value="1" <?php checked(1, get_option('syncbooking_show_credit', 0)); ?> />
+                       <?php echo ($lang === 'it')
+                            ? 'Mostra il link “Powered by SyncBooking” nel piè di pagina delle pagine pubbliche'
+                            : 'Show “Powered by SyncBooking” link in the footer of public pages'; ?>
+                    </label>
                 </p>
 
                 <div id="syncbooking-connect-result" style="margin-top:8px;"></div>
+                <script>
+                (function(){
+                    var btn = document.getElementById('syncbooking-connect-button');
+                    var inp = document.getElementById('syncbooking_api_key');
+                    if (btn && inp) {
+                        // La API Key è bloccata: si sblocca SOLO cliccando "Connect to SyncBooking".
+                        btn.addEventListener('click', function(){
+                            inp.removeAttribute('readonly');
+                            inp.style.background = '#fff';
+                            inp.style.cursor = 'text';
+                            inp.focus();
+                        });
+                    }
+                })();
+                </script>
             </div>
 
-            <!-- 🟢 Card: Booking Page Settings + how-to-create steps -->
+            <!-- 🟢 Card 2: Booking Page Settings -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($t['booking_page_title']); ?></h3>
-                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title_2']); ?></p>
-                <ul class="syncbooking-steps">
-                    <li><?php echo esc_html($t['connection_steps_step1_2']); ?></li>
-                    <li><?php echo esc_html($t['connection_steps_step2_2']); ?></li>
-                    <li><?php echo esc_html($t['connection_steps_step3_2']); ?></li>
-                </ul>
+                <h3>2. <?php echo esc_html($t['booking_page_title']); ?></h3>
                 <p><?php echo esc_html($t['booking_page_info']); ?></p>
 
                 <?php
@@ -257,7 +267,6 @@ if ( $new_status !== $old_status ) {
                     <p><b>No Manage Booking Page found. Please create one.</b></p>
                 <?php endif; ?>
 
-
                 <?php
                 // 🟢 Select Contact Page (page or post)
                 $contact_pages = array_merge(
@@ -289,55 +298,15 @@ if ( $new_status !== $old_status ) {
             </div> 
 
 
-            <!-- 🟢 Card: Booking Page link + credits + instructions -->
+            <!-- 🟢 Card 3: Site Colors + Booking bar (unite) -->
             <div class="syncbooking-card jetpack-style">
-                <h3><?php echo esc_html($validationMessage); ?></h3>
-                <p style="margin-top:0;font-weight:600;"><?php echo esc_html($t['connection_steps_title_3']); ?></p>
-                <ul class="syncbooking-steps">
-                    <li><?php echo esc_html($t['connection_steps_step1_3']); ?></li>
-                    <li><?php echo esc_html($t['connection_steps_step2_3']); ?></li>
-                    <li><?php echo esc_html($t['connection_steps_step3_3']); ?></li>
-                </ul>
-
-                <p>
-                    <?php echo sprintf( esc_html($t['booking_page_link']), esc_url('https://admin.syncbooking.com/general') ); ?>
-                </p>
-                <?php
-                // Get saved Booking Page ID
-                if ( isset( $selected_page ) ) {
-                    // Public URL of the Booking Page
-                    $booking_page_url = get_permalink( $selected_page );
-                    // Button text by language
-                    $booking_page_button_text = ($lang === 'it') ? 'Vai alla pagina di Booking' : 'Go to Booking Page';
-                    ?>
-                    <a href="<?php echo esc_url($booking_page_url); ?>" target="_blank" class="button button-primary" style="margin-top: 10px;">
-                        <?php echo esc_html($booking_page_button_text); ?>
-                    </a>
-                <?php } ?>
-                <!-- Visible Credit Preferences -->
-                <h3><?php echo 'Visible Credit Preferences'; ?></h3>
-                <p>
-                    <label>
-                       <input type="hidden" name="syncbooking_show_credit" value="0" />
-                       <label>
-                       <input type="checkbox" name="syncbooking_show_credit" value="1" <?php checked(1, get_option('syncbooking_show_credit', 0)); ?> />
-                       <?php
-                        echo ($lang === 'it')
-                            ? 'Mostra il link “Powered by SyncBooking” nel piè di pagina delle pagine pubbliche'
-                            : 'Show “Powered by SyncBooking” link in the footer of public pages';
-                        ?>
-                    </label>
-                </p>
-            </div>
-
-            <!-- 🟢 Card: Site Colors (3 modelli palette) -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo ($lang === 'it') ? 'Colori del Sito' : 'Site Colors'; ?></h3>
+                <h3>3. <?php echo ($lang === 'it') ? 'Colori del Sito, Barra e Menu' : 'Site Colors & Booking bar & Menu'; ?></h3>
                 <p><?php echo ($lang === 'it')
                     ? 'Scegli uno dei 3 modelli FISSI, oppure attiva il Modello Personalizzato per impostare ogni colore. Vale per Booking, Manage e la barra di prenotazione.'
                     : 'Pick one of the 3 FIXED models, or activate the Custom Model to set every colour yourself. Applies to Booking, Manage and the booking bar.'; ?></p>
                 <?php
                 $sb_cm = get_option('syncbooking_color_model', 'theme01');
+                if (!in_array($sb_cm, array('theme01','theme02','theme03','custom'), true)) { $sb_cm = 'theme01'; }
                 $sb_models = array(
                     'theme01' => array(($lang==='it'?'Modello 1 — Rosso Caldo':'Model 1 — Warm Red'),  '#8a463f', '#a8645a', '#b47e6e'),
                     'theme02' => array(($lang==='it'?'Modello 2 — Oro Tenue':'Model 2 — Soft Gold'),   '#a98c5b', '#bca06f', '#b18a5f'),
@@ -430,16 +399,15 @@ if ( $new_status !== $old_status ) {
                     var ed=document.getElementById('sbk-custom-editor'); if(ed) ed.style.display=(el.value==='custom')?'':'none';
                 }
                 </script>
-            </div>
 
-            <!-- 🟢 Card: Booking Bar style (barra 1 completa / barra 2 semplice) -->
-            <div class="syncbooking-card jetpack-style">
-                <h3><?php echo ($lang === 'it') ? 'Stile barra di prenotazione' : 'Booking bar style'; ?></h3>
-                <p><?php echo ($lang === 'it')
+                <hr style="margin:20px 0;border:0;border-top:1px solid #e6dfd2;max-width:560px;">
+                <h4 style="margin:0 0 6px;"><?php echo ($lang === 'it') ? 'Stile barra di prenotazione' : 'Booking bar style'; ?></h4>
+                <p style="margin-top:0;"><?php echo ($lang === 'it')
                     ? 'Scegli quale barra mostrare nelle pagine selezionate. I colori seguono il modello impostato qui sopra.'
                     : 'Choose which bar to show on the selected pages. Colours follow the model set above.'; ?></p>
                 <?php
                 $sb_bv = get_option('syncbooking_bar_variant', '1');
+                if ($sb_bv !== '1' && $sb_bv !== '2') { $sb_bv = '1'; } // default/fallback = Bar 1
                 $sb_bars = array(
                     '1' => ($lang==='it'
                         ? array('Barra 1 — Completa', 'Date, ospiti e ricerca disponibilità')
@@ -448,26 +416,131 @@ if ( $new_status !== $old_status ) {
                         ? array('Barra 2 — Semplice', 'Solo bottoni “Prenota ora” e “Contattaci”')
                         : array('Bar 2 — Simple',    'Just “Book Now” and “Contact Us” buttons')),
                 );
-                foreach ($sb_bars as $key => $b) :
-                    $active = ($sb_bv === $key);
                 ?>
-                <label data-sbk-bar style="position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;border:2px solid <?php echo $active ? '#2271b1' : '#e0e0e0'; ?>;border-radius:8px;color:#1d2327;max-width:440px;cursor:pointer;">
-                    <input type="radio" name="syncbooking_bar_variant" value="<?php echo esc_attr($key); ?>" <?php checked($sb_bv, $key); ?> onchange="sbkOnBar(this)" style="position:absolute;opacity:0;width:0;height:0;" />
-                    <span style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:#8a463f;color:#fff;font-weight:700;flex:0 0 auto;"><?php echo esc_html($key); ?></span>
-                    <span style="display:flex;flex-direction:column;line-height:1.3;">
-                        <b><?php echo esc_html($b[0]); ?></b>
-                        <span style="font-size:12px;color:#666;"><?php echo esc_html($b[1]); ?></span>
-                    </span>
-                    <span class="sbk-bar-badge" style="margin-left:auto;color:#2271b1;font-weight:600;<?php echo $active ? '' : 'display:none;'; ?>">&#10003; <?php echo ($lang==='it'?'Attiva':'Active'); ?></span>
+                <select name="syncbooking_bar_variant" id="syncbooking_bar_variant" style="max-width:440px;width:100%;">
+                    <?php foreach ($sb_bars as $key => $b) : ?>
+                    <option value="<?php echo esc_attr($key); ?>" <?php selected($sb_bv, $key); ?>><?php echo esc_html($key . ' — ' . $b[0]); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="description" style="max-width:440px;margin-top:8px;">
+                    <b><?php echo esc_html($sb_bars['1'][0]); ?></b>: <?php echo esc_html($sb_bars['1'][1]); ?><br>
+                    <b><?php echo esc_html($sb_bars['2'][0]); ?></b>: <?php echo esc_html($sb_bars['2'][1]); ?>
+                </p>
+
+                <!-- Menu del search-and-book (unito a questa card) -->
+                <?php
+                $sb_menu_items = get_option('syncbooking_internal_menu', array());
+                if (!is_array($sb_menu_items)) { $sb_menu_items = array(); }
+                // menu della struttura SyncBooking (per il bottone "Importa")
+                $sb_wd = get_option('syncbooking_website_data', array());
+                $sb_struct_mn = array();
+                if (!empty($sb_wd['menu']) && is_array($sb_wd['menu'])) {
+                    foreach ($sb_wd['menu'] as $m) {
+                        $lab = $m['name_text'] ?? ($m['label'] ?? '');
+                        $hrf = $m['name_link'] ?? ($m['href'] ?? '');
+                        if ($lab !== '' && $hrf !== '') { $sb_struct_mn[] = array('label' => $lab, 'href' => $hrf); }
+                    }
+                }
+                $sb_ms = get_option('syncbooking_menu_source', 'structure');
+                if ($sb_ms !== 'custom' && $sb_ms !== 'structure') { $sb_ms = 'structure'; }
+                // "Da SyncBooking / Tema" e' selezionabile SOLO se il tema e' davvero installato
+                // e attivo su questo sito: senza tema il menu della struttura non ha piu' un
+                // fallback (rimosso: caricava un menu sincronizzato/potenzialmente non aggiornato),
+                // quindi selezionarlo mostrerebbe un menu vuoto.
+                $sb_theme_active = function_exists('syncbooking_active_theme_prefix') && null !== syncbooking_active_theme_prefix();
+                ?>
+                <hr style="margin:20px 0;border:0;border-top:1px solid #e6dfd2;max-width:560px;">
+                <h4 style="margin:0 0 6px;">Menu</h4>
+                <p style="margin-top:0;"><?php echo ($lang === 'it')
+                    ? 'Imposta il menu mostrato nella pagina search-and-book.'
+                    : 'Set the menu shown on the search-and-book page.'; ?></p>
+
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;max-width:440px;<?php echo $sb_theme_active ? 'cursor:pointer;' : 'opacity:.6;'; ?>">
+                    <input type="radio" name="syncbooking_menu_source" value="structure" <?php checked($sb_ms, 'structure'); ?> <?php echo $sb_theme_active ? '' : 'disabled'; ?> onchange="sbkMenuSrc(this)">
+                    <span><?php echo ($lang === 'it') ? 'Da SyncBooking / Tema (menu della struttura)' : 'From SyncBooking / Theme (structure menu)'; ?></span>
                 </label>
-                <?php endforeach; ?>
+                <?php if (!$sb_theme_active) : ?>
+                <p class="description" style="margin:0 0 6px 26px;max-width:440px;"><?php echo ($lang === 'it')
+                    ? 'Disponibile solo se il tema SyncBooking è installato e attivo su questo sito.'
+                    : 'Available only when the SyncBooking theme is installed and active on this site.'; ?></p>
+                <?php endif; ?>
+                <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px;max-width:440px;cursor:pointer;">
+                    <input type="radio" name="syncbooking_menu_source" value="custom" <?php checked($sb_ms, 'custom'); ?> onchange="sbkMenuSrc(this)">
+                    <span><?php echo ($lang === 'it') ? 'Personalizzato (crea le voci qui sotto)' : 'Custom (create the items below)'; ?></span>
+                </label>
+
+                <div id="sbk-menu-builder" style="margin-top:10px;<?php echo ($sb_ms === 'custom') ? '' : 'display:none;'; ?>">
+                    <?php if (!empty($sb_struct_mn)) : ?>
+                    <p style="margin:0 0 10px;"><button type="button" class="button" onclick="sbkMenuCopy()"><?php echo ($lang === 'it') ? 'Importa dal menu SyncBooking' : 'Import from SyncBooking menu'; ?></button>
+                    <span class="description" style="margin-left:8px;"><?php echo ($lang === 'it') ? '(poi clicca Save Changes per salvarle)' : '(then click Save Changes to store them)'; ?></span></p>
+                    <?php endif; ?>
+                    <div id="sbk-menu-rows">
+                        <?php foreach ($sb_menu_items as $idx => $mi) : ?>
+                        <div class="sbk-menu-item" data-idx="<?php echo (int)$idx; ?>">
+                            <div class="sbk-menu-row" style="display:flex;gap:8px;margin-bottom:6px;max-width:440px;">
+                                <input type="text" name="syncbooking_internal_menu[<?php echo (int)$idx; ?>][label]" value="<?php echo esc_attr($mi['label'] ?? ''); ?>" placeholder="<?php echo ($lang==='it'?'Etichetta':'Label'); ?>" />
+                                <input type="url" name="syncbooking_internal_menu[<?php echo (int)$idx; ?>][href]" value="<?php echo esc_attr($mi['href'] ?? ''); ?>" placeholder="https://..." />
+                                <button type="button" class="button" onclick="this.closest('.sbk-menu-item').remove();">&times;</button>
+                            </div>
+                            <div class="sbk-submenu-rows" style="margin:0 0 6px 26px;">
+                                <?php foreach ((array)($mi['items'] ?? array()) as $sidx => $si) : ?>
+                                <div style="display:flex;gap:8px;margin-bottom:6px;max-width:414px;">
+                                    <input type="text" name="syncbooking_internal_menu[<?php echo (int)$idx; ?>][items][<?php echo (int)$sidx; ?>][label]" value="<?php echo esc_attr($si['label'] ?? ''); ?>" placeholder="<?php echo ($lang==='it'?'Etichetta sottomenu':'Submenu label'); ?>" />
+                                    <input type="url" name="syncbooking_internal_menu[<?php echo (int)$idx; ?>][items][<?php echo (int)$sidx; ?>][href]" value="<?php echo esc_attr($si['href'] ?? ''); ?>" placeholder="https://..." />
+                                    <button type="button" class="button" onclick="this.closest('div').remove();">&times;</button>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <p style="margin:0 0 14px 26px;"><button type="button" class="button button-small" onclick="sbkSubRow(this.closest('.sbk-menu-item'), <?php echo (int)$idx; ?>, '', '')"><?php echo ($lang === 'it') ? '+ Aggiungi voce sottomenu' : '+ Add submenu item'; ?></button></p>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <p style="margin-top:10px;"><button type="button" class="button" onclick="sbkMenuAdd()"><?php echo ($lang === 'it') ? '+ Aggiungi voce' : '+ Add item'; ?></button></p>
+                </div>
+
                 <script>
-                function sbkOnBar(el){
-                    document.querySelectorAll('[data-sbk-bar]').forEach(function(r){
-                        var c=r.querySelector('input[type=radio]').checked;
-                        r.style.borderColor=c?'#2271b1':'#e0e0e0';
-                        var b=r.querySelector('.sbk-bar-badge'); if(b) b.style.display=c?'':'none';
-                    });
+                function sbkMenuSrc(el){
+                    var b = document.getElementById('sbk-menu-builder');
+                    if (b) b.style.display = (el.value === 'custom') ? '' : 'none';
+                }
+                var SBK_STRUCT_MENU = <?php echo wp_json_encode($sb_struct_mn); ?>;
+                var sbkMenuIdx = <?php echo count($sb_menu_items); ?>;
+                function sbkMenuRow(label, href, items){
+                    var i = sbkMenuIdx++;
+                    var d = document.createElement('div'); d.className = 'sbk-menu-item';
+                    d.innerHTML =
+                        '<div class="sbk-menu-row" style="display:flex;gap:8px;margin-bottom:6px;max-width:440px;">'+
+                            '<input type="text" name="syncbooking_internal_menu['+i+'][label]" placeholder="Label" />'+
+                            '<input type="url" name="syncbooking_internal_menu['+i+'][href]" placeholder="https://..." />'+
+                            '<button type="button" class="button">&times;</button>'+
+                        '</div>'+
+                        '<div class="sbk-submenu-rows" style="margin:0 0 6px 26px;"></div>'+
+                        '<p style="margin:0 0 14px 26px;"><button type="button" class="button button-small sbk-add-sub">+ Add submenu item</button></p>';
+                    d.querySelector('.sbk-menu-row input[type=text]').value = label || '';
+                    d.querySelector('.sbk-menu-row input[type=url]').value = href || '';
+                    d.querySelector('.sbk-menu-row button').addEventListener('click', function(){ d.remove(); });
+                    d.querySelector('.sbk-add-sub').addEventListener('click', function(){ sbkSubRow(d, i, '', ''); });
+                    document.getElementById('sbk-menu-rows').appendChild(d);
+                    (items || []).forEach(function(s){ sbkSubRow(d, i, s.label, s.href); });
+                    return d;
+                }
+                function sbkSubRow(parentEl, parentIdx, label, href){
+                    var container = parentEl.querySelector('.sbk-submenu-rows');
+                    var j = container.children.length;
+                    var row = document.createElement('div');
+                    row.style.cssText = 'display:flex;gap:8px;margin-bottom:6px;max-width:414px;';
+                    row.innerHTML = '<input type="text" name="syncbooking_internal_menu['+parentIdx+'][items]['+j+'][label]" placeholder="Submenu label" />'+
+                                     '<input type="url" name="syncbooking_internal_menu['+parentIdx+'][items]['+j+'][href]" placeholder="https://..." />'+
+                                     '<button type="button" class="button">&times;</button>';
+                    row.querySelector('input[type=text]').value = label || '';
+                    row.querySelector('input[type=url]').value = href || '';
+                    row.querySelector('button').addEventListener('click', function(){ row.remove(); });
+                    container.appendChild(row);
+                }
+                function sbkMenuAdd(){ sbkMenuRow('', '', []); }
+                function sbkMenuCopy(){
+                    document.getElementById('sbk-menu-rows').innerHTML = '';
+                    SBK_STRUCT_MENU.forEach(function(m){ sbkMenuRow(m.label, m.href, []); });
                 }
                 </script>
             </div>

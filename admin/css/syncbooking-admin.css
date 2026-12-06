@@ -50,7 +50,8 @@
 .syncbooking-settings .syncbooking-orders table.widefat td{ padding:10px; }
 
 /* nav tabs */
-.syncbooking-settings .nav-tab-wrapper .nav-tab{ font-weight:600; }
+.syncbooking-settings .nav-tab-wrapper{ margin-bottom:20px; gap:6px; border-bottom:0; box-shadow:none; }
+.syncbooking-settings .nav-tab-wrapper .nav-tab{ font-weight:600; margin:0 6px 6px 0; }
 .syncbooking-settings .nav-tab-wrapper .nav-tab-active{
     background-color:#fff;
     border-bottom:2px solid var(--sb-accent);
@@ -80,6 +81,34 @@
 }
 
 .syncbooking-settings .description{ font-size:0.9em; color:var(--sb-muted); }
+
+/* Input testuali e select uniformi (stessa altezza, larghezza, font) */
+.syncbooking-settings .syncbooking-card input[type="text"],
+.syncbooking-settings .syncbooking-card input[type="email"],
+.syncbooking-settings .syncbooking-card input[type="url"],
+.syncbooking-settings .syncbooking-card input[type="tel"],
+.syncbooking-settings .syncbooking-card input[type="search"],
+.syncbooking-settings .syncbooking-card select{
+    width:100% !important;
+    max-width:440px !important;
+    height:40px !important;
+    box-sizing:border-box;
+    margin:0;
+    padding:6px 12px;
+    font-size:14px;
+    line-height:1.5;
+    border:1px solid #8c8f94;
+    border-radius:6px;
+    background-color:#fff;
+    vertical-align:middle;
+}
+
+/* righe del menu builder: input affiancati (override della larghezza uniforme) */
+.syncbooking-settings .syncbooking-card .sbk-menu-row input[type="text"],
+.syncbooking-settings .syncbooking-card .sbk-menu-row input[type="url"]{
+    width:auto !important; max-width:none !important; flex:1 1 auto; min-width:0;
+}
+.syncbooking-settings .syncbooking-card .sbk-menu-row input[type="url"]{ flex:2 1 auto; }
 
 /* generic card / menu rows (plugin-specific classes) */
 .syncbooking-card{

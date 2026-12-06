@@ -1,0 +1,57 @@
+/* SyncBooking Hospitality - page fields in the editor */
+.sbt-page-editor-layout { display:grid; gap:18px; }
+.sbt-preview-section { border:1px solid #dcdcde; border-radius:8px; margin:0 0 18px; padding:16px; }
+.sbt-preview-section.is-active { border-color:#2271b1; box-shadow:0 0 0 1px #2271b1; }
+.sbt-preview-section.is-active .sbt-section-title { color:#2271b1; }
+.sbt-preview-section__editor { min-width:0; }
+.sbt-editor-block { background:#fff; border:1px solid #dcdcde; border-radius:8px; margin:12px 0 18px; padding:14px 16px; }
+.sbt-editor-block details { background:#f6f7f7; border:1px solid #dcdcde; border-radius:8px; margin:10px 0; padding:10px 12px; }
+.sbt-editor-block summary { cursor:pointer; }
+.sbt-section-title { align-items:baseline; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
+.sbt-section-title code { color:#646970; font-size:12px; font-weight:400; }
+.sbt-section-tabs { display:flex; gap:6px; justify-content:flex-end; margin:0 0 -6px; position:relative; z-index:1; }
+.sbt-section-tabs .button { min-height:28px; padding:2px 10px; }
+.sbt-editor-field { margin:12px 0; }
+.sbt-editor-field label { display:block; font-weight:600; margin-bottom:5px; }
+.sbt-editor-field code { color:#646970; font-weight:400; }
+.sbt-editor-field input, .sbt-editor-field textarea { width:100%; }
+.sbt-media-control { display:grid; gap:8px; }
+.sbt-media-preview img { background:#f6f7f7; border:1px solid #dcdcde; border-radius:6px; height:96px; object-fit:cover; width:140px; }
+.sbt-media-hint { color:#646970; font-size:12px; margin:0; }
+.sbt-gallery-list { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); margin:10px 0; }
+.sbt-gallery-item { background:#fff; border:1px solid #dcdcde; border-radius:8px; cursor:move; overflow:hidden; position:relative; }
+.sbt-gallery-item img { aspect-ratio:4/3; display:block; object-fit:cover; width:100%; }
+.sbt-gallery-remove { position:absolute; right:6px; top:6px; }
+.sbt-gallery-empty { border:1px dashed #c3c4c7; border-radius:8px; color:#646970; padding:14px; text-align:center; }
+.sbt-gallery-actions, .sbt-media-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.sbt-link-control { display:grid; gap:8px; }
+.sbt-link-hint { color:#646970; font-size:12px; }
+@media (max-width: 1180px) { .sbt-page-editor-layout { display:block; } }
+@media (max-width: 782px) {
+	.sbt-preview-section { padding:12px; }
+	.sbt-editor-block { padding:12px; }
+	.sbt-editor-block details { padding:9px; }
+	.sbt-section-title { display:block; }
+	.sbt-section-tabs { justify-content:flex-start; margin:8px 0 0; overflow-x:auto; padding-bottom:2px; }
+	.sbt-editor-field input:not([type=checkbox]):not([type=radio]),
+	.sbt-editor-field textarea,
+	.sbt-editor-field select,
+	.sbt-link-select,
+	.sbt-link-direct {
+		box-sizing:border-box;
+		font-size:16px;
+		max-width:100%;
+		min-height:44px;
+		width:100%;
+	}
+	.sbt-link-control,
+	.sbt-media-control,
+	.sbt-gallery-actions,
+	.sbt-media-actions { min-width:0; }
+	.sbt-gallery-actions .button,
+	.sbt-media-actions .button { display:flex; justify-content:center; width:100%; }
+	.sbt-media-preview img { max-width:100%; width:100%; }
+}
+
+/* A theme page is edited through its own fields: the standard editor box stays hidden. */
+body.sbt-theme-page-screen #postdivrich { display:none; }

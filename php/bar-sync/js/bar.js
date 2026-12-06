@@ -117,7 +117,7 @@ document.addEventListener("DOMContentLoaded", function () {
     for(var e=0;e<lead;e++) html+='<button type="button" class="sb-cal-day is-empty" disabled></button>';
     for(var d=1;d<=days;d++){
       var cur=new Date(y,m,d), isoCur=iso(cur), cls="sb-cal-day",
-          full=!!fullSet[isoCur], dis=(cur<tomorrow)||full;
+          full=!!fullSet[isoCur], dis=(cur<today)||full;
       if(full) cls+=" is-full";
       if(startD&&endD&&cur>startD&&cur<endD) cls+=" in-range";
       if(same(cur,startD)) cls+=" range-start";
@@ -144,8 +144,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function pick(d){
     if(!startD || (startD && endD)){ startD=d; endD=null; }
-    else if(d<startD){ startD=d; }
     else if(same(d,startD)){ endD=new Date(d.getTime()+DAY); }
+    else if(d<startD){ startD=d; endD=null; }
     else { endD=d; }
     render();
   }

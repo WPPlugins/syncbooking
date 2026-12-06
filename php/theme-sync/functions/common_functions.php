@@ -144,4 +144,218 @@ if ( ! function_exists( 'syncbooking_color_palette' ) ) {
         return $c;
     }
 }
+
+if ( ! function_exists( 'syncbooking_img' ) ) {
+    /**
+     * One <img> for a photo of the design, at the size the box actually needs.
+     *
+     * $mappa is the API's "images" map: the photo's own URL as the key, and under
+     * it the WebP copies that exist and the original's dimensions. When the map
+     * says nothing about this photo - today it says nothing about any of them -
+     * the tag comes out as it always did, pointing at the original. So this can
+     * ship before the API does.
+     *
+     * data-full always stays the original: the card gets the small copy, the
+     * lightbox the real thing. Until now they were the same file.
+     *
+     * @param string $url     The photo, as the API names it.
+     * @param array  $mappa   $api['images'], or an empty array.
+     * @param string $sizes   What the box measures, in CSS terms.
+     * @param array  $opzioni 'alt', and 'prima' => true for the one photo that is
+     *                        on screen before anything is scrolled.
+     */
+    function syncbooking_img( $url, $mappa, $sizes, $opzioni = array() ) {
+        $url = (string) $url;
+        if ( '' === $url ) {
+            return '';
+        }
+
+        $voce = ( is_array( $mappa ) && isset( $mappa[ $url ] ) && is_array( $mappa[ $url ] ) ) ? $mappa[ $url ] : array();
+        $webp = ( isset( $voce['webp'] ) && is_array( $voce['webp'] ) ) ? $voce['webp'] : array();
+        $orig = ( isset( $voce['orig'] ) && is_array( $voce['orig'] ) ) ? $voce['orig'] : array();
+
+        $srcset = array();
+        foreach ( $webp as $larghezza => $copia ) {
+            if ( $copia && (int) $larghezza > 0 ) {
+                $srcset[] = esc_url( $copia ) . ' ' . (int) $larghezza . 'w';
+            }
+        }
+
+        // The card shows the middle copy where there is one: 800 covers a 663px
+        // box on an ordinary screen, and is a quarter of the original's weight.
+        $src = isset( $webp['800'] ) ? $webp['800'] : ( isset( $webp['1600'] ) ? $webp['1600'] : $url );
+
+        $attributi = 'data-lightbox data-full="' . esc_url( $url ) . '" src="' . esc_url( $src ) . '"';
+        if ( $srcset ) {
+            $attributi .= ' srcset="' . implode( ', ', $srcset ) . '" sizes="' . esc_attr( $sizes ) . '"';
+        }
+        if ( ! empty( $orig['w'] ) && ! empty( $orig['h'] ) ) {
+            // Not for looks: it is what stops the page jumping as the photos land.
+            $attributi .= ' width="' . (int) $orig['w'] . '" height="' . (int) $orig['h'] . '"';
+        }
+        $attributi .= ' alt="' . esc_attr( isset( $opzioni['alt'] ) ? $opzioni['alt'] : '' ) . '"';
+        $attributi .= ! empty( $opzioni['prima'] )
+            ? ' fetchpriority="high" decoding="async"'
+            : ' loading="lazy" decoding="async"';
+
+        return '<img ' . $attributi . ' />';
+    }
+}
+
+/* ====================================================================
+ *  API esterna: ritorna SOLO JSON, qui lo renderizziamo in HTML.
+ *  Params: arrival/departure = timestamp UTC (mezzanotte), accommodation = id.
+ *  Condivisa da booking.php e manage.php, cosi' entrambe le pagine leggono
+ *  la struttura dalla STESSA fonte (nessuna divergenza header/footer).
+ * ==================================================================== */
+if ( ! function_exists( 'syncbooking_booking_api' ) ) {
+    function syncbooking_booking_api( $structure_id, $lang = 'en' ) {
+        $to_ts = function ( $d ) {
+            $p = explode( '/', trim( (string) $d ) );
+            if ( count( $p ) !== 3 ) { return 0; }
+            $y = (int) $p[2]; if ( $y < 100 ) { $y += 2000; }
+            return gmmktime( 0, 0, 0, (int) $p[1], (int) $p[0], $y );
+        };
+        $arr = isset( $_GET['syncbooking_arrive'] ) ? $to_ts( wp_unslash( $_GET['syncbooking_arrive'] ) ) : strtotime( 'today midnight' );
+        $dep = isset( $_GET['syncbooking_depart'] ) ? $to_ts( wp_unslash( $_GET['syncbooking_depart'] ) ) : strtotime( 'tomorrow midnight' );
+        if ( ! $arr || ! $dep ) { return null; }
+        $resp = wp_remote_post( syncbooking_api_url( 'search' ), array(
+            'timeout' => 20,
+            'body'    => array(
+                'arrival'       => $arr,
+                'departure'     => $dep,
+                'accommodation' => $structure_id,
+                'lang'          => $lang,
+                'houses'        => intval( $_GET['syncbooking_houses'] ?? $_GET['house_number'] ?? 1 ),
+                'guests'        => intval( $_GET['syncbooking_guests'] ?? $_GET['Guests'] ?? 1 ),
+            ),
+        ) );
+        if ( is_wp_error( $resp ) ) { return null; }
+        $j = json_decode( wp_remote_retrieve_body( $resp ), true );
+        return is_array( $j ) ? $j : null;
+    }
+}
+
+/**
+ * Config condivisa per site.js (header/footer/menu): stessa identica logica per
+ * booking.php e manage.php, cosi' le due pagine mostrano SEMPRE header/footer
+ * identici (stesso menu, stessi contatti, stesso brand) - nessuna duplicazione
+ * che possa disallinearsi in futuro.
+ */
+if ( ! function_exists( 'syncbooking_build_sbtw_config' ) ) {
+    function syncbooking_build_sbtw_config( $st, $structure_name, $logo_link, $booking_page_url ) {
+        if ( empty( $st ) ) { return null; }
+
+        $addr  = $st['address'] ?? array();
+        $brand = $st['brand'] ?? array();
+
+        // Menu del search-and-book: scelto in admin (Site Colors & Booking bar & Menu).
+        //  - 'custom'    => voci create nel plugin (syncbooking_internal_menu), anche con sottomenu
+        //  - 'structure' => menu della struttura SyncBooking/Tema (live dall'api-search)
+        $nav = array();
+        $menu_source = get_option( 'syncbooking_menu_source', 'structure' );
+        if ( $menu_source === 'custom' ) {
+            $plugin_menu = get_option( 'syncbooking_internal_menu', array() );
+            if ( is_array( $plugin_menu ) ) {
+                foreach ( $plugin_menu as $m ) {
+                    if ( empty( $m['label'] ) ) { continue; }
+                    $sub = array();
+                    if ( ! empty( $m['items'] ) && is_array( $m['items'] ) ) {
+                        foreach ( $m['items'] as $s ) {
+                            if ( ! empty( $s['label'] ) && ! empty( $s['href'] ) ) {
+                                $sub[] = array( 'label' => $s['label'], 'href' => $s['href'] );
+                            }
+                        }
+                    }
+                    if ( $sub ) {
+                        $nav[] = array( 'type' => 'group', 'label' => $m['label'], 'href' => $m['href'] ?? '#', 'items' => $sub );
+                    } elseif ( ! empty( $m['href'] ) ) {
+                        $nav[] = array( 'type' => 'link', 'label' => $m['label'], 'href' => $m['href'] );
+                    }
+                }
+            }
+        } else {
+            // "From SyncBooking / Theme": se il tema SyncBooking è attivo sullo stesso sito,
+            // ricava il menu ESATTO del tema chiamando le sue funzioni (così è identico a quello
+            // mostrato sul sito base: stesse voci, sottomenu e URL risolti). Il tema SyncBooking
+            // Hospitality ha rinominato il proprio prefisso da sbt_ a syncthemehosp_ (richiesta
+            // della review di WordPress.org) - prova prima il nuovo nome, poi il vecchio.
+            $theme_prefix = null;
+            if ( function_exists( 'syncthemehosp_load_active_data' )
+              && function_exists( 'syncthemehosp_bootstrap_content' )
+              && function_exists( 'syncthemehosp_build_site_config' ) ) {
+                $theme_prefix = 'syncthemehosp';
+            } elseif ( function_exists( 'sbt_load_active_data' )
+              && function_exists( 'sbt_bootstrap_content' )
+              && function_exists( 'sbt_build_site_config' ) ) {
+                $theme_prefix = 'sbt';
+            }
+            if ( null !== $theme_prefix ) {
+                $d = call_user_func( $theme_prefix . '_load_active_data' );
+                call_user_func_array( $theme_prefix . '_bootstrap_content', array(
+                    &$d['IMG'], &$d['SITE'], &$d['NAV'], &$d['C'],
+                    &$d['HOUSE_CARDS'], &$d['SERVICES'], &$d['TEXT'],
+                    &$d['GALLERY'], &$d['WEDDING_GALLERY'], &$d['EXPERIENCES'],
+                ) );
+                $theme_cfg = call_user_func( $theme_prefix . '_build_site_config', $d['NAV'], $d['SITE'], $d['IMG'] );
+                if ( ! empty( $theme_cfg['nav'] ) && is_array( $theme_cfg['nav'] ) ) {
+                    $nav = $theme_cfg['nav'];
+                }
+            }
+            // Fallback: menu della struttura dal JSON live dell'api-search (se il tema non è
+            // installato/attivo). Nessun fallback su dati salvati/sincronizzati altrove.
+            if ( empty( $nav ) && ! empty( $st['menu'] ) && is_array( $st['menu'] ) ) {
+                foreach ( $st['menu'] as $m ) {
+                    $lab = $m['name_text'] ?? ( $m['label'] ?? '' );
+                    $hrf = $m['name_link'] ?? ( $m['href'] ?? '' );
+                    if ( $lab !== '' && $hrf !== '' ) {
+                        $nav[] = array( 'type' => 'link', 'label' => $lab, 'href' => $hrf );
+                    }
+                }
+            }
+        }
+
+        $sup_phone = $st['contact']['phone_number'] ?? '';
+        $sup_wa    = preg_replace( '/[^0-9]/', '', $sup_phone );
+        $phones    = array();
+        if ( ! empty( $sup_phone ) ) {
+            $phones[] = array( 'label' => 'T. ' . $sup_phone, 'tel' => $sup_phone );
+        }
+        $clean = function ( $v ) { return ( $v === '#' || $v === null ) ? '' : $v; };
+
+        return array(
+            'brand' => array(
+                'name'       => $st['name'] ?? $structure_name,
+                'logo'       => $brand['logo_link'] ?? $logo_link,
+                'logoFooter' => $brand['logo_link'] ?? $logo_link,
+                'bookingUrl' => $booking_page_url ?: ( $st['website'] ?? '#' ),
+            ),
+            // colori: niente dall'API. Usa la palette del tema (site.css) o quella scelta
+            // in admin (Site Colors). Vuoto = default del modello tema.
+            'colors' => syncbooking_color_palette(),
+            'nav' => $nav,
+            'languages' => array( array( 'code' => 'EN', 'name' => 'English', 'href' => '#' ) ),
+            'langInlineCount' => 2,
+            'footer' => array(
+                'addressTitle' => $st['name'] ?? '',
+                'addressHref'  => $addr['gmap_link'] ?? '#',
+                'addressLines' => array_values( array_filter( array(
+                    $addr['address'] ?? '',
+                    trim( ( $addr['zip_code'] ?? '' ) . ' ' . ( $addr['city'] ?? '' ) ),
+                    $addr['country'] ?? '',
+                ) ) ),
+                'contactsTitle' => 'Contacts',
+                'phones'        => $phones,
+                'email'         => $st['contact']['email'] ?? '',
+                'socialTitle'   => 'Stay in touch',
+                'whatsapp'      => $sup_wa ? ( 'https://wa.me/' . $sup_wa ) : '',
+                'facebook'      => $clean( $st['social']['facebook_link'] ?? '' ),
+                'instagram'     => $clean( $st['social']['instagram_link'] ?? '' ),
+                'legal'         => '© ' . date( 'Y' ) . ' ' . ( $st['name'] ?? '' ),
+                'privacyLabel'  => 'Privacy Policy', 'privacyHref' => '#',
+                'poweredLabel'  => 'Powered by SyncBooking', 'poweredHref' => 'https://syncbooking.com',
+            ),
+        );
+    }
+}
 ?>
